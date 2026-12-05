@@ -112,6 +112,20 @@ export default function NovedadFormModal({ open, onClose, novedad, empleadoId }:
   });
   const saldo = tipo?.saldo_anual ? saldos.find((s) => s.anio === anioSaldo) : saldos[0];
 
+  // Fracciones de la bolsa en ese año (año del saldo o, si no es por año, el de inicio de la licencia).
+  const conFracciones = !!tipo && (tipo.descuenta_saldo || !!tipo.saldo_de) && !!(tipos.find((t) => t.id === (tipo.saldo_de ?? tipo.id))?.cantidad_fracciones);
+  const anioFracciones = tipo?.saldo_anual ? anioSaldo : desde ? (desde as Dayjs).year() : undefined;
+  const { data: fracciones } = useQuery({
+    queryKey: ['novedades/fracciones', empleado, tipoId, anioFracciones, novedad?.id],
+    queryFn: async () =>
+      (
+        await api.get<{ limite: number | null; usadas: number | null; disponibles: number | null; anio: number }>('/novedades/fracciones/', {
+          params: { empleado, tipo: tipoId, anio: anioFracciones, excluir: novedad?.id },
+        })
+      ).data,
+    enabled: open && !!empleado && conFracciones && !!anioFracciones,
+  });
+
   // Al registrar, propone el año más antiguo que todavía tiene días disponibles.
   useEffect(() => {
     if (!open || novedad || !tipo?.saldo_anual || anioSaldo || !saldos.length) return;
@@ -281,6 +295,22 @@ export default function NovedadFormModal({ open, onClose, novedad, empleadoId }:
               <>
                 Saldo disponible ({nombreBolsa(saldo)}): <b>{disponibleTrasCarga}</b> día(s)
                 <Typography.Text type="secondary"> (acreditados {saldo.acreditados}, usados {saldo.usados}, programados {saldo.programados})</Typography.Text>
+              </>
+            }
+          />
+        )}
+        {conFracciones && fracciones?.limite && (
+          <Alert
+            type={fracciones.disponibles ? 'info' : 'error'}
+            showIcon
+            style={{ marginBottom: 16 }}
+            message={
+              <>
+                Fracciones disponibles {fracciones.anio}: <b>{fracciones.disponibles}</b> de {fracciones.limite}
+                <Typography.Text type="secondary">
+                  {' '}
+                  (ya registró {fracciones.usadas} licencia{fracciones.usadas === 1 ? '' : 's'} de esta bolsa en {fracciones.anio})
+                </Typography.Text>
               </>
             }
           />

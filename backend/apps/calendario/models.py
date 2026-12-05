@@ -44,3 +44,28 @@ class DiaNoLaborable(TimeStampedModel):
         # El motivo se guarda siempre en mayúsculas (carga manual y feriados nacionales).
         self.motivo = (self.motivo or "").strip().upper()
         super().save(*args, **kwargs)
+
+
+class Evento(TimeStampedModel):
+    """
+    Evento agendado (vencimientos, reuniones...). Sólo informativo: se ve en el
+    calendario y en el aviso del Inicio; no afecta el cómputo de días hábiles.
+    """
+
+    fecha_desde = models.DateField("desde")
+    fecha_hasta = models.DateField("hasta")
+    motivo = models.CharField("motivo", max_length=255)
+
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name = "evento"
+        verbose_name_plural = "eventos"
+        ordering = ["fecha_desde", "motivo"]
+
+    def __str__(self):
+        return f"{self.fecha_desde:%d/%m/%Y} - {self.motivo}"
+
+    def save(self, *args, **kwargs):
+        self.motivo = (self.motivo or "").strip().upper()
+        super().save(*args, **kwargs)

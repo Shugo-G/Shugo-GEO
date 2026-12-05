@@ -3,6 +3,9 @@ from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
+from .models import AccesoModulo
+from .modulos import APPS_POR_MODULO, NivelAcceso
+
 User = get_user_model()
 
 
@@ -18,6 +21,8 @@ class UserSerializer(serializers.ModelSerializer):
     )
     roles_nombres = serializers.SerializerMethodField()
     password = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    # {módulo: nivel}. Los módulos que no figuran usan lo que da el rol.
+    accesos = serializers.DictField(child=serializers.ChoiceField(choices=NivelAcceso.CHOICES), required=False)
 
     class Meta:
         model = User
@@ -31,12 +36,31 @@ class UserSerializer(serializers.ModelSerializer):
             "roles",
             "roles_nombres",
             "password",
+            "accesos",
             "last_login",
         ]
         read_only_fields = ["last_login"]
 
     def get_roles_nombres(self, obj):
         return [g.name for g in obj.groups.all()]
+
+    def to_representation(self, instance):
+        datos = super().to_representation(instance)
+        datos["accesos"] = {a.modulo: a.nivel for a in instance.accesos_modulo.all()}
+        return datos
+
+    def validate_accesos(self, valor):
+        invalidos = [m for m in valor if m not in APPS_POR_MODULO]
+        if invalidos:
+            raise serializers.ValidationError(f"Módulos desconocidos: {', '.join(invalidos)}.")
+        return valor
+
+    def _guardar_accesos(self, user, accesos):
+        if accesos is None:
+            return
+        user.accesos_modulo.exclude(modulo__in=accesos.keys()).delete()
+        for modulo, nivel in accesos.items():
+            AccesoModulo.objects.update_or_create(usuario=user, modulo=modulo, defaults={"nivel": nivel})
 
     def validate_password(self, value):
         if value:
@@ -50,15 +74,18 @@ class UserSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         groups = validated_data.pop("groups", [])
+        accesos = validated_data.pop("accesos", None)
         password = validated_data.pop("password")
         user = User(**validated_data)
         user.set_password(password)
         user.save()
         user.groups.set(groups)
+        self._guardar_accesos(user, accesos)
         return user
 
     def update(self, instance, validated_data):
         groups = validated_data.pop("groups", None)
+        accesos = validated_data.pop("accesos", None)
         password = validated_data.pop("password", None)
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
@@ -67,6 +94,7 @@ class UserSerializer(serializers.ModelSerializer):
         instance.save()
         if groups is not None:
             instance.groups.set(groups)
+        self._guardar_accesos(instance, accesos)
         return instance
 
 

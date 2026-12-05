@@ -9,6 +9,7 @@ import PageHeader from '@/core/components/PageHeader';
 import { descargarArchivo } from '@/core/utils/descargar';
 import { FORMATO_FECHA, fmtFecha } from '@/core/utils/format';
 import { SITUACIONES } from '@/shared/api/empleados';
+import { estadosLineaApi, proveedoresApi } from '@/shared/api/servicios';
 import { AdicionalSelect, EmpleadoSelect, InsumoSelect, ModalidadSelect, TipoNovedadSelect, UnidadSelect } from '@/shared/components/Selects';
 
 interface FiltroReporte {
@@ -31,6 +32,22 @@ interface Resultado {
   subtitulo: string;
   columnas: { clave: string; titulo: string; tipo: string }[];
   filas: Record<string, unknown>[];
+}
+
+/** Clave de las filas que son el título de un grupo (apps/reportes/base.py: CLAVE_GRUPO). */
+const CLAVE_GRUPO = '_grupo';
+
+const AGRUPAR_LINEAS = [
+  { value: 'proveedor', label: 'Proveedor' },
+  { value: 'area', label: 'Área' },
+  { value: 'secretaria', label: 'Secretaría' },
+  { value: 'estado', label: 'Estado' },
+];
+const AGRUPAR_INTERNET = AGRUPAR_LINEAS.filter((o) => o.value === 'proveedor' || o.value === 'estado');
+
+function CatalogoServicioSelect({ recurso, ...props }: { recurso: typeof proveedoresApi | typeof estadosLineaApi } & Record<string, unknown>) {
+  const { data = [] } = (recurso as typeof proveedoresApi).useTodos();
+  return <Select allowClear showSearch optionFilterProp="label" options={data.map((c) => ({ value: c.id, label: c.nombre }))} {...props} />;
 }
 
 /**
@@ -72,6 +89,14 @@ function CampoFiltro({ filtro, ...control }: { filtro: FiltroReporte; value?: ne
           {...props}
         />
       );
+    case 'proveedor':
+      return <CatalogoServicioSelect recurso={proveedoresApi} mode={modo} placeholder="Todos" {...props} />;
+    case 'estado_servicio':
+      return <CatalogoServicioSelect recurso={estadosLineaApi} mode={modo} placeholder="Todos (sin los dados de baja)" {...props} />;
+    case 'agrupar_lineas':
+      return <Select allowClear options={AGRUPAR_LINEAS} placeholder="Sin agrupar" {...props} />;
+    case 'agrupar_internet':
+      return <Select allowClear options={AGRUPAR_INTERNET} placeholder="Sin agrupar" {...props} />;
     case 'situacion_revista':
       return <Select mode={modo} allowClear options={SITUACIONES} placeholder="Todas" {...props} />;
     default:
@@ -216,12 +241,19 @@ export default function ReportesPage() {
                     rowKey={(_, i) => String(i)}
                     dataSource={resultado.filas}
                     scroll={{ x: 'max-content' }}
-                    pagination={{ pageSize: 25, showTotal: (t) => `${t} registros` }}
-                    columns={resultado.columnas.map((c) => ({
+                    pagination={{
+                      pageSize: 25,
+                      showTotal: () => `${resultado.filas.filter((f) => !f[CLAVE_GRUPO]).length} registros`,
+                    }}
+                    rowClassName={(f) => (f[CLAVE_GRUPO] ? 'reporte-fila-grupo' : '')}
+                    columns={resultado.columnas.map((c, i) => ({
                       title: c.titulo,
                       dataIndex: c.clave,
                       align: c.tipo === 'numero' ? ('right' as const) : undefined,
-                      render: (v: unknown) => (c.tipo === 'fecha' ? fmtFecha(v as string | null) : (v as React.ReactNode) ?? ''),
+                      // Las filas de grupo ("Proveedor: CLARO · 12 líneas") ocupan todo el ancho.
+                      onCell: (f: Record<string, unknown>) => (f[CLAVE_GRUPO] ? { colSpan: i === 0 ? resultado.columnas.length : 0 } : {}),
+                      render: (v: unknown, f: Record<string, unknown>) =>
+                        f[CLAVE_GRUPO] ? (i === 0 ? <b>{String(f[CLAVE_GRUPO])}</b> : null) : c.tipo === 'fecha' ? fmtFecha(v as string | null) : (v as React.ReactNode) ?? '',
                     }))}
                   />
                 </Card>

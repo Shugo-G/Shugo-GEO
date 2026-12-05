@@ -1,12 +1,15 @@
 """
-Servicios contratados: líneas móviles e internet.
+Servicios contratados: líneas móviles, internet y tercerizados.
 
-Los proveedores, tipos de SIM y estados de línea son catálogos configurables
-(Configuración › Categoría de servicios).
+Los proveedores, tipos de SIM y estados del servicio son catálogos configurables
+(Configuración › Categoría de servicios). Un estado marcado "se oculta del listado"
+(p. ej. Dada de baja) saca de los listados a las líneas y sitios que lo tienen.
 """
+from django.conf import settings
 from django.db import models
 from simple_history.models import HistoricalRecords
 
+from apps.core.archivos import ruta_adjunto
 from apps.core.models import CatalogoBase, TimeStampedModel
 
 
@@ -31,13 +34,20 @@ class TipoSim(CatalogoBase):
 
 
 class EstadoLinea(CatalogoBase):
-    """Activa, Suspendida, Dada de baja..."""
+    """Estado del servicio (líneas móviles, internet y tercerizados): Activa, Inactiva, Suspendida, Dada de baja..."""
+
+    oculta = models.BooleanField(
+        "se oculta del listado",
+        default=False,
+        help_text="Las líneas, sitios y tercerizados con este estado no se muestran en los listados (p. ej. Dada de baja). "
+        "Se pueden ver con el filtro de estado.",
+    )
 
     history = HistoricalRecords()
 
     class Meta(CatalogoBase.Meta):
-        verbose_name = "estado de línea"
-        verbose_name_plural = "estados de línea"
+        verbose_name = "estado del servicio"
+        verbose_name_plural = "estados del servicio"
 
 
 class LineaMovil(TimeStampedModel):
@@ -48,6 +58,7 @@ class LineaMovil(TimeStampedModel):
     )
     proveedor = models.ForeignKey(Proveedor, verbose_name="proveedor", on_delete=models.PROTECT, related_name="lineas")
     estado = models.ForeignKey(EstadoLinea, verbose_name="estado de la línea", on_delete=models.PROTECT, related_name="lineas")
+    plan = models.CharField("plan", max_length=120, blank=True, help_text="Tipo de plan de la línea (p. ej. Abono 10 GB).")
     # Texto libre: la línea puede estar a nombre de alguien ajeno a Informática.
     responsable = models.CharField("responsable", max_length=160, blank=True)
     area = models.CharField("área", max_length=160, blank=True)
@@ -73,6 +84,12 @@ class ServicioInternet(TimeStampedModel):
     numero_fsan = models.CharField("número de FSAN", max_length=60, blank=True)
     velocidad = models.CharField("velocidad de internet", max_length=60, blank=True, help_text="Por ejemplo: 300 Mbps.")
     ip_publica = models.CharField("IP pública", max_length=100, blank=True)
+    estado = models.ForeignKey(
+        EstadoLinea, verbose_name="estado", on_delete=models.PROTECT, null=True, related_name="servicios_internet"
+    )
+    coordenadas = models.CharField(
+        "coordenadas", max_length=80, blank=True, help_text="Latitud, longitud. Por ejemplo: -54.8019, -68.3030."
+    )
 
     history = HistoricalRecords()
 
@@ -83,3 +100,49 @@ class ServicioInternet(TimeStampedModel):
 
     def __str__(self):
         return self.sitio
+
+
+class Tercerizado(TimeStampedModel):
+    """Servicio tercerizado (mantenimiento, soporte...) con su expediente y orden de compra."""
+
+    nombre = models.CharField("nombre", max_length=160)
+    detalle = models.TextField("detalle", blank=True)
+    expediente = models.CharField("expediente", max_length=60, blank=True)
+    orden_compra = models.CharField("orden de compra", max_length=60, blank=True)
+    fecha_finalizacion = models.DateField("fecha de finalización", null=True, blank=True)
+    estado = models.ForeignKey(
+        EstadoLinea, verbose_name="estado", on_delete=models.PROTECT, null=True, related_name="tercerizados"
+    )
+
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name = "tercerizado"
+        verbose_name_plural = "tercerizados"
+        ordering = ["nombre"]
+
+    def __str__(self):
+        return self.nombre
+
+
+def _ruta_documento_tercerizado(instance, filename):
+    return ruta_adjunto("tercerizados", filename)
+
+
+class DocumentoTercerizado(models.Model):
+    """Adjuntos de un tercerizado (contrato, orden de compra, informes...)."""
+
+    tercerizado = models.ForeignKey(Tercerizado, on_delete=models.CASCADE, related_name="documentos")
+    archivo = models.FileField("archivo", upload_to=_ruta_documento_tercerizado)
+    nombre_original = models.CharField("nombre", max_length=255)
+    descripcion = models.CharField("descripción", max_length=255, blank=True)
+    subido = models.DateTimeField("subido", auto_now_add=True)
+    subido_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        verbose_name = "documento del tercerizado"
+        verbose_name_plural = "documentos del tercerizado"
+        ordering = ["-subido"]
+
+    def __str__(self):
+        return self.nombre_original

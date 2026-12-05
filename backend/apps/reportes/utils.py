@@ -4,6 +4,30 @@ from apps.organizacion.models import ModalidadContratacion, UnidadOrganizativa
 from apps.personal.models import Empleado, SituacionRevista
 
 
+OPCIONES_AGRUPAR = [("proveedor", "Proveedor"), ("area", "Área"), ("secretaria", "Secretaría"), ("estado", "Estado")]
+
+
+def agrupar(filas: list[dict], clave: str | None, etiqueta: str, unidad: tuple[str, str]) -> list[dict]:
+    """
+    Ordena las filas por `clave` e intercala una fila de título por grupo con su
+    cantidad ("Proveedor: CLARO · 12 líneas"). Sin clave, devuelve las filas tal cual.
+    """
+    from .base import CLAVE_GRUPO
+
+    if not clave:
+        return filas
+    grupos: dict[str, list[dict]] = {}
+    for fila in filas:
+        grupos.setdefault(fila.get(clave) or "(sin dato)", []).append(fila)
+    resultado = []
+    for nombre in sorted(grupos, key=lambda g: (g == "(sin dato)", g.lower())):
+        items = grupos[nombre]
+        cantidad = f"{len(items)} {unidad[0] if len(items) == 1 else unidad[1]}"
+        resultado.append({CLAVE_GRUPO: f"{etiqueta}: {nombre} · {cantidad}"})
+        resultado.extend(items)
+    return resultado
+
+
 def ids(valor) -> list[str]:
     return [v for v in (valor or "").split(",") if v]
 
@@ -48,6 +72,17 @@ def describir_filtros(params, nombres: list[str]) -> str:
                 params.get("situacion_cargo"), "Situación: a cargo"
             )
         )
+    if "proveedor" in nombres:
+        from apps.servicios.models import Proveedor
+
+        nombres_de(Proveedor, "proveedor", "Proveedor")
+    if "estado_servicio" in nombres:
+        from apps.servicios.models import EstadoLinea
+
+        nombres_de(EstadoLinea, "estado_servicio", "Estado")
+    for clave in ("agrupar_lineas", "agrupar_internet"):
+        if clave in nombres and (agrupar := params.get(clave)):
+            partes.append(f"Agrupado por: {dict(OPCIONES_AGRUPAR).get(agrupar, agrupar)}")
     if "unidad" in nombres:
         nombres_de(UnidadOrganizativa, "unidad", "Unidad")
     if "modalidad" in nombres:

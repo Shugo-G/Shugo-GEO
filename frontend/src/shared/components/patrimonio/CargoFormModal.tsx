@@ -25,9 +25,13 @@ interface Valores {
   planilla_cargo?: string;
   iub?: string;
   descripcion?: string;
+  en_uso?: string;
   fecha_asignacion: Dayjs;
   adjuntos?: UploadFile[];
 }
+
+/** Plantilla de la descripción para los bienes nuevos. */
+const DESCRIPCION_POR_DEFECTO = 'MARCA: \nMODELO: \nCÓDIGO INFORMÁTICO: \nNUMERO DE SERIE: ';
 
 /** Asignación de un bien a un agente (o corrección de sus datos). */
 export default function CargoFormModal({ open, onClose, cargo, empleadoId }: Props) {
@@ -45,7 +49,7 @@ export default function CargoFormModal({ open, onClose, cargo, empleadoId }: Pro
     form.setFieldsValue(
       cargo
         ? { ...cargo, fecha_asignacion: deApi(cargo.fecha_asignacion)! }
-        : { empleado: empleadoId, fecha_asignacion: dayjs() },
+        : { empleado: empleadoId, fecha_asignacion: dayjs(), descripcion: DESCRIPCION_POR_DEFECTO },
     );
   }, [open, cargo, empleadoId, form]);
 
@@ -59,6 +63,7 @@ export default function CargoFormModal({ open, onClose, cargo, empleadoId }: Pro
         planilla_cargo: v.planilla_cargo ?? '',
         iub: v.iub ?? '',
         descripcion: v.descripcion ?? '',
+        en_uso: v.en_uso ?? '',
         fecha_asignacion: aApi(v.fecha_asignacion)!,
       });
       if (!cargo && v.adjuntos?.length) {
@@ -150,7 +155,10 @@ export default function CargoFormModal({ open, onClose, cargo, empleadoId }: Pro
           </Col>
         </Row>
         <Form.Item name="descripcion" label="Descripción">
-          <Input.TextArea rows={3} placeholder="Marca, modelo, número de serie, detalles..." />
+          <Input.TextArea rows={4} placeholder="Marca, modelo, número de serie, detalles..." />
+        </Form.Item>
+        <Form.Item name="en_uso" label="En uso" extra="Quién lo está usando o en qué oficina está.">
+          <Input maxLength={160} placeholder="Por ejemplo: Mesa de entradas, o el nombre de quien lo usa" />
         </Form.Item>
         {cargo ? (
           <>

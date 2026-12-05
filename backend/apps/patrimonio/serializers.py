@@ -55,6 +55,7 @@ class CargoPatrimonialSerializer(serializers.ModelSerializer):
             "planilla_cargo",
             "iub",
             "descripcion",
+            "en_uso",
             "fecha_asignacion",
             "vigente",
             "fecha_cierre",

@@ -2,7 +2,10 @@ import { api } from '@/core/api/client';
 import { crearRecurso } from '@/core/api/crud';
 import type { DocumentoAdjunto } from '@/core/api/types';
 
-export type SituacionRevista = 'ACTIVO' | 'SUSPENDIDO' | 'BAJA';
+export type SituacionRevista = 'ACTIVO' | 'INACTIVO' | 'SUSPENDIDO' | 'BAJA';
+
+/** Agentes en funciones (aparecen en el Inicio): Activo e Inactivo. */
+export const EN_FUNCIONES = 'ACTIVO,INACTIVO';
 
 export interface Empleado {
   id: number;
@@ -50,6 +53,7 @@ export interface Empleado {
 
 export const SITUACIONES: { value: SituacionRevista; label: string; color: string }[] = [
   { value: 'ACTIVO', label: 'Activo', color: 'green' },
+  { value: 'INACTIVO', label: 'Inactivo', color: 'default' },
   { value: 'SUSPENDIDO', label: 'Suspendido', color: 'orange' },
   { value: 'BAJA', label: 'Baja', color: 'default' },
 ];

@@ -6,18 +6,18 @@ import { Can } from '@/core/auth/guards';
 import PageHeader from '@/core/components/PageHeader';
 import { useFiltrosUrl } from '@/core/hooks/useFiltrosUrl';
 import { fmtFecha } from '@/core/utils/format';
-import { SITUACIONES, empleadosApi, type Empleado } from '@/shared/api/empleados';
+import { SITUACIONES, empleadosApi, type Empleado, EN_FUNCIONES } from '@/shared/api/empleados';
 import { ModalidadSelect, UnidadSelect } from '@/shared/components/Selects';
 import RutaUnidad from '@/shared/components/RutaUnidad';
 import EmpleadoFormModal from '../components/EmpleadoFormModal';
 
 const FILTROS = ['q', 'unidad', 'modalidad', 'situacion_revista', 'page', 'ordering'] as const;
-/** Por defecto se listan sólo los activos; este valor indica "todas las situaciones". */
+/** Por defecto se listan los agentes en funciones (Activo e Inactivo); este valor indica "todas las situaciones". */
 const TODOS = 'TODOS';
 
 export default function EmpleadosPage() {
   const navigate = useNavigate();
-  const { filtros, setFiltros, limpiar, lista } = useFiltrosUrl(FILTROS, { situacion_revista: 'ACTIVO' });
+  const { filtros, setFiltros, limpiar, lista } = useFiltrosUrl(FILTROS, { situacion_revista: EN_FUNCIONES });
   const [modalAbierto, setModalAbierto] = useState(false);
   const pagina = Number(filtros.page ?? 1);
 

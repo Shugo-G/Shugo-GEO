@@ -30,10 +30,10 @@ class UnidadOrganizativaViewSet(CatalogoViewSet):
 
     @action(detail=False, methods=["get"])
     def arbol(self, request):
-        """Estructura completa anidada, con cantidad de agentes activos por unidad."""
+        """Estructura completa anidada, con cantidad de agentes en funciones (Activo o Inactivo) por unidad."""
         conteo = dict(
             UnidadOrganizativa.objects.annotate(
-                n=Count("empleados", filter=Q(empleados__situacion_revista="ACTIVO"))
+                n=Count("empleados", filter=Q(empleados__situacion_revista__in=["ACTIVO", "INACTIVO"]))
             ).values_list("id", "n")
         )
         solo_activas = request.query_params.get("activo") in ("true", "1")

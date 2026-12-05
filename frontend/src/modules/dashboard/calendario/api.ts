@@ -17,12 +17,24 @@ export interface EventoNovedad {
   motivo: string;
 }
 
+/** Evento agendado (Configuración › Eventos): sólo informativo. */
+export interface EventoAgenda {
+  id: number;
+  fecha_desde: string;
+  fecha_hasta: string;
+  motivo: string;
+}
+
+/** Color de los eventos agendados en el calendario. */
+export const COLOR_EVENTO = '#722ed1';
+
 export interface RespuestaEventos {
   desde: string;
   hasta: string;
   total_empleados: number;
   novedades: EventoNovedad[];
   no_laborables: DiaNoLaborable[];
+  eventos: EventoAgenda[];
 }
 
 export function useEventosCalendario(params: Params, enabled: boolean) {

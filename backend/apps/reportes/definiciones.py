@@ -16,7 +16,7 @@ from apps.personal.selectors import filtrar_empleados
 from apps.vacaciones.services import bolsas_de_saldo, saldos_por_empleado
 
 from .base import Columna, Filtro, Reporte, registrar
-from .utils import fmt_cuit, ids
+from .utils import OPCIONES_AGRUPAR, agrupar, fmt_cuit, ids
 
 # ---------------------------------------------------------------------------
 # Personal
@@ -387,6 +387,7 @@ class CargosPatrimoniales(Reporte):
             Columna("iub", "IUB", 14),
             Columna("planilla", "Planilla de cargo", 14),
             Columna("descripcion", "Descripción", 28),
+            Columna("en_uso", "En uso", 16),
             Columna("legajo", "Legajo", 10),
             Columna("empleado", "Responsable", 24),
             Columna("unidad", "Unidad", 22),
@@ -415,6 +416,7 @@ class CargosPatrimoniales(Reporte):
                 "iub": c.iub,
                 "planilla": c.planilla_cargo,
                 "descripcion": c.descripcion,
+                "en_uso": c.en_uso,
                 "legajo": c.legajo,
                 "empleado": c.empleado.nombre_completo,
                 "unidad": arbol.ruta(c.empleado.unidad_id),
@@ -424,3 +426,111 @@ class CargosPatrimoniales(Reporte):
             }
             for c in qs
         ]
+
+
+# ---------------------------------------------------------------------------
+# Servicios
+# ---------------------------------------------------------------------------
+
+
+def _filtrar_servicios(qs, params):
+    """Proveedor y estado; sin estado elegido no se incluyen los de estados ocultos (Dada de baja)."""
+    if proveedores := ids(params.get("proveedor")):
+        qs = qs.filter(proveedor_id__in=proveedores)
+    if estados := ids(params.get("estado_servicio")):
+        qs = qs.filter(estado_id__in=estados)
+    else:
+        qs = qs.exclude(estado__oculta=True)
+    return qs
+
+
+@registrar
+class LineasMoviles(Reporte):
+    clave = "lineas_moviles"
+    titulo = "Líneas móviles"
+    descripcion = (
+        "Listado de líneas móviles, agrupable por proveedor, área, secretaría o estado, con la cantidad de cada grupo. "
+        "Las dadas de baja sólo se incluyen si se elige ese estado."
+    )
+    grupo = "Servicios"
+    permisos = ("servicios.view_lineamovil",)
+    filtros = [Filtro("agrupar_lineas", multiple=False), Filtro("proveedor"), Filtro("estado_servicio")]
+
+    def columnas(self, params):
+        return [
+            Columna("numero", "Número de línea", 14),
+            Columna("plan", "Plan", 16),
+            Columna("sim", "SIM", 10),
+            Columna("proveedor", "Proveedor", 14),
+            Columna("estado", "Estado", 12),
+            Columna("responsable", "Responsable", 22),
+            Columna("area", "Área", 20),
+            Columna("secretaria", "Secretaría", 20),
+        ]
+
+    def filas(self, params):
+        from apps.servicios.models import LineaMovil
+
+        qs = _filtrar_servicios(LineaMovil.objects.select_related("proveedor", "estado", "tipo_sim"), params)
+        filas = [
+            {
+                "numero": l.numero,
+                "plan": l.plan,
+                "sim": l.tipo_sim.nombre if l.tipo_sim_id else "",
+                "proveedor": l.proveedor.nombre,
+                "estado": l.estado.nombre,
+                "responsable": l.responsable,
+                "area": l.area,
+                "secretaria": l.secretaria,
+            }
+            for l in qs.order_by("numero")
+        ]
+        clave = params.get("agrupar_lineas")
+        etiqueta = dict(OPCIONES_AGRUPAR).get(clave, "")
+        return agrupar(filas, clave if etiqueta else None, etiqueta, ("línea", "líneas"))
+
+
+@registrar
+class ServiciosInternet(Reporte):
+    clave = "servicios_internet"
+    titulo = "Servicios de internet"
+    descripcion = (
+        "Listado de sitios con servicio de internet, agrupable por proveedor o estado, con la cantidad de cada grupo. "
+        "Los dados de baja sólo se incluyen si se elige ese estado."
+    )
+    grupo = "Servicios"
+    permisos = ("servicios.view_serviciointernet",)
+    filtros = [Filtro("agrupar_internet", multiple=False), Filtro("proveedor"), Filtro("estado_servicio")]
+
+    def columnas(self, params):
+        return [
+            Columna("sitio", "Sitio", 22),
+            Columna("direccion", "Dirección", 22),
+            Columna("proveedor", "Proveedor", 14),
+            Columna("estado", "Estado", 12),
+            Columna("numero_cliente", "N.º de cliente", 13),
+            Columna("velocidad", "Velocidad", 11),
+            Columna("ip_publica", "IP pública", 14),
+            Columna("coordenadas", "Coordenadas", 18),
+        ]
+
+    def filas(self, params):
+        from apps.servicios.models import ServicioInternet
+
+        qs = _filtrar_servicios(ServicioInternet.objects.select_related("proveedor", "estado"), params)
+        filas = [
+            {
+                "sitio": s.sitio,
+                "direccion": s.direccion,
+                "proveedor": s.proveedor.nombre,
+                "estado": s.estado.nombre if s.estado_id else "",
+                "numero_cliente": s.numero_cliente,
+                "velocidad": s.velocidad,
+                "ip_publica": s.ip_publica,
+                "coordenadas": s.coordenadas,
+            }
+            for s in qs.order_by("sitio")
+        ]
+        clave = params.get("agrupar_internet")
+        etiqueta = {"proveedor": "Proveedor", "estado": "Estado"}.get(clave, "")
+        return agrupar(filas, clave if etiqueta else None, etiqueta, ("sitio", "sitios"))

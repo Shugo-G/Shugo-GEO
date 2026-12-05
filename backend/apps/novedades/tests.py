@@ -28,6 +28,22 @@ class NovedadTests(TestCase):
         self.assertEqual(respuesta.status_code, 201, respuesta.data)
         self.assertEqual(respuesta.data["dias"], 4)
 
+    def test_limite_de_fracciones_por_anio(self):
+        self.d["vacaciones"].cantidad_fracciones = 2
+        self.d["vacaciones"].save()
+        anio = {"anio_saldo": 2026} if self.d["vacaciones"].saldo_anual else {}
+        self.assertEqual(self.crear(fecha_desde="2026-10-05", fecha_hasta="2026-10-05", **anio).status_code, 201)
+        segunda = self.crear(fecha_desde="2026-10-07", fecha_hasta="2026-10-07", **anio)
+        self.assertEqual(segunda.status_code, 201)
+        tercera = self.crear(fecha_desde="2026-10-09", fecha_hasta="2026-10-09", **anio)
+        self.assertEqual(tercera.status_code, 400)
+        self.assertIn("máximo es 2", str(tercera.data))
+        info = self.api.get("/api/novedades/fracciones/", {"empleado": self.empleado.id, "tipo": self.d["vacaciones"].id, "anio": 2026}).data
+        self.assertEqual((info["limite"], info["usadas"], info["disponibles"]), (2, 2, 0))
+        # La anulada deja de contar como fracción
+        self.api.post(f"/api/novedades/{segunda.data['id']}/anular/", {"motivo": "error"}, format="json")
+        self.assertEqual(self.crear(fecha_desde="2026-10-09", fecha_hasta="2026-10-09", **anio).status_code, 201)
+
     def test_rechaza_si_supera_el_saldo(self):
         respuesta = self.crear(fecha_desde="2026-10-01", fecha_hasta="2026-10-30")
         self.assertEqual(respuesta.status_code, 400)

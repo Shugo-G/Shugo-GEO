@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import type { DiaNoLaborable } from '@/core/api/types';
-import type { EventoNovedad } from './api';
+import type { EventoAgenda, EventoNovedad } from './api';
 
 export interface InfoDia {
   fecha: string;
@@ -10,6 +10,8 @@ export interface InfoDia {
   novedades: EventoNovedad[];
   /** Cantidad de licencias vigentes ese día (agentes que no están trabajando). */
   ausentes: number;
+  /** Eventos agendados que abarcan el día (también fines de semana y feriados). */
+  eventos: EventoAgenda[];
 }
 
 /**
@@ -23,6 +25,7 @@ export function construirDias(
   hasta: string,
   novedades: EventoNovedad[],
   noLaborables: DiaNoLaborable[],
+  eventos: EventoAgenda[] = [],
 ): Map<string, InfoDia> {
   const hoy = dayjs().format('YYYY-MM-DD');
   const feriados = new Map(noLaborables.map((d) => [d.fecha, d]));
@@ -31,7 +34,7 @@ export function construirDias(
   for (let d = dayjs(desde); !d.isAfter(hasta, 'day'); d = d.add(1, 'day')) {
     const fecha = d.format('YYYY-MM-DD');
     const noLaborable = feriados.get(fecha);
-    dias.set(fecha, { fecha, noLaborable, laborable: d.day() !== 0 && d.day() !== 6 && !noLaborable, novedades: [], ausentes: 0 });
+    dias.set(fecha, { fecha, noLaborable, laborable: d.day() !== 0 && d.day() !== 6 && !noLaborable, novedades: [], ausentes: 0, eventos: [] });
   }
 
   for (const n of novedades) {
@@ -43,6 +46,11 @@ export function construirDias(
       if (!info || !info.laborable) continue;
       info.novedades.push(n);
       info.ausentes += 1;
+    }
+  }
+  for (const e of eventos) {
+    for (let d = dayjs(e.fecha_desde < desde ? desde : e.fecha_desde); !d.isAfter(e.fecha_hasta > hasta ? hasta : e.fecha_hasta, 'day'); d = d.add(1, 'day')) {
+      dias.get(d.format('YYYY-MM-DD'))?.eventos.push(e);
     }
   }
   return dias;

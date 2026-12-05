@@ -207,7 +207,12 @@ export default function EmpleadoFormModal({ open, onClose, empleado }: Props) {
             </Form.Item>
           </Col>
           <Col xs={24} sm={8}>
-            <Form.Item name="situacion_revista" label="Situación de revista" rules={[{ required: true }]}>
+            <Form.Item
+              name="situacion_revista"
+              label="Situación de revista"
+              rules={[{ required: true }]}
+              tooltip="Inactivo: sigue en funciones pero en el Inicio figura Inactivo todo el día."
+            >
               <Select options={SITUACIONES} />
             </Form.Item>
           </Col>

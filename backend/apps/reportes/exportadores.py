@@ -13,7 +13,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-from .base import ResultadoReporte
+from .base import CLAVE_GRUPO, ResultadoReporte
 
 COLOR_PRIMARIO = "1F4E79"  # placeholder hasta definir identidad institucional
 
@@ -58,6 +58,13 @@ def exportar_excel(resultado: ResultadoReporte, usuario: str) -> bytes:
         celda.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
 
     for fila in resultado.filas:
+        if titulo_grupo := fila.get(CLAVE_GRUPO):
+            ws.append([titulo_grupo])
+            ws.merge_cells(start_row=ws.max_row, start_column=1, end_row=ws.max_row, end_column=n_cols)
+            celda = ws.cell(row=ws.max_row, column=1)
+            celda.font = Font(bold=True, color=COLOR_PRIMARIO)
+            celda.fill = PatternFill("solid", fgColor="DCE6F0")
+            continue
         valores = []
         for col in resultado.columnas:
             valor = fila.get(col.clave)
@@ -114,7 +121,13 @@ def exportar_pdf(resultado: ResultadoReporte, usuario: str) -> bytes:
     anchos = [ancho_util * c.ancho / total_relativo for c in resultado.columnas]
 
     datos = [[Paragraph(c.titulo, estilo_header) for c in resultado.columnas]]
+    estilo_grupo = ParagraphStyle("grupo", parent=estilo_celda, fontName="Helvetica-Bold", textColor=colors.HexColor(f"#{COLOR_PRIMARIO}"))
+    filas_grupo = []
     for fila in resultado.filas:
+        if titulo_grupo := fila.get(CLAVE_GRUPO):
+            filas_grupo.append(len(datos))
+            datos.append([Paragraph(titulo_grupo, estilo_grupo)] + [""] * (len(resultado.columnas) - 1))
+            continue
         datos.append([Paragraph(_texto_celda(fila.get(c.clave), c.tipo), estilo_celda) for c in resultado.columnas])
     if len(datos) == 1:
         datos.append([Paragraph("Sin resultados para los filtros seleccionados.", estilo_celda)] + [""] * (len(anchos) - 1))
@@ -129,12 +142,14 @@ def exportar_pdf(resultado: ResultadoReporte, usuario: str) -> bytes:
                 ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                 ("TOPPADDING", (0, 0), (-1, -1), 3),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                *[estilo for i in filas_grupo for estilo in (("SPAN", (0, i), (-1, i)), ("BACKGROUND", (0, i), (-1, i), colors.HexColor("#DCE6F0")))],
             ]
         )
     )
     elementos.append(tabla)
     elementos.append(Spacer(1, 3 * mm))
-    elementos.append(Paragraph(f"Total de registros: {len(resultado.filas)}", estilo_celda))
+    total = sum(1 for f in resultado.filas if not f.get(CLAVE_GRUPO))
+    elementos.append(Paragraph(f"Total de registros: {total}", estilo_celda))
 
     def pie(canvas, documento):
         canvas.saveState()

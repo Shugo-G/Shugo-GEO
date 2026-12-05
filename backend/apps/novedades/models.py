@@ -63,6 +63,13 @@ class TipoNovedad(CatalogoBase):
         help_text="Si se desmarca, la bolsa de días no se muestra en fichas, saldos ni reportes "
         "(p. ej. una licencia de un año anterior ya consumida). Los datos se conservan.",
     )
+    cantidad_fracciones = models.PositiveSmallIntegerField(
+        "cantidad de fracciones",
+        null=True,
+        blank=True,
+        help_text="Máximo de licencias en que puede tomarse la bolsa de días de cada año (p. ej. 3). "
+        "Vacío = sin límite. Las licencias anuladas no cuentan.",
+    )
     requiere_documentacion = models.BooleanField("requiere documentación", default=False)
     permite_sin_fecha_fin = models.BooleanField(
         "permite quedar abierta",

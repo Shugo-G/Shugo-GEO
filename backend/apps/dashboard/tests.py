@@ -172,23 +172,57 @@ class HorarioEInactivosTests(TestCase):
         self.assertEqual((filas[self.temprano.id]["en_horario"], filas[self.normal.id]["en_horario"]), (False, True))
         self.assertEqual((filas[self.temprano.id]["horario"], filas[self.normal.id]["cargo"]), ("07:00 a 13:00", "JEFE"))
         resumen = datos["resumen"]
-        self.assertEqual((resumen["total"], resumen["trabajando"], resumen["inactivos"], resumen["no_trabajando"]), (3, 1, 1, 1))
+        # Inactivos = fuera de horario + con licencia
+        self.assertEqual((resumen["total"], resumen["trabajando"], resumen["inactivos"]), (3, 1, 2))
         self.assertTrue(datos["es_hoy"])
         # Filtros de estado
         ids = lambda estado: {e["id"] for e in self.estado(lunes, (14, 0), estado=estado)["empleados"]}
         self.assertEqual(ids("trabajando"), {self.normal.id})
-        self.assertEqual(ids("inactivo"), {self.temprano.id})
+        self.assertEqual(ids("inactivo"), {self.temprano.id, self.con_licencia.id})
 
     def test_fin_de_semana_todos_inactivos(self):
         sabado = date(2026, 9, 19)
         resumen = self.estado(sabado, (10, 0))["resumen"]
-        self.assertEqual((resumen["trabajando"], resumen["inactivos"]), (0, 2))
+        self.assertEqual((resumen["trabajando"], resumen["inactivos"]), (0, 3))
 
     def test_otra_fecha_no_aplica_horario(self):
         datos = self.api.get("/api/dashboard/estado/", {"desde": "2026-09-15"}).data
-        self.assertIsNone(datos["resumen"]["inactivos"])
+        self.assertEqual(datos["resumen"]["inactivos"], 0)
         self.assertTrue(all(e["en_horario"] is None for e in datos["empleados"]))
         self.assertEqual(datos["resumen"]["trabajando"], 3)
+
+    def test_revista_inactivo_figura_inactivo_todo_el_dia(self):
+        from apps.personal.models import SituacionRevista
+
+        self.normal.situacion_revista = SituacionRevista.INACTIVO
+        self.normal.save()
+        lunes = date(2026, 9, 14)
+        datos = self.estado(lunes, (10, 0))
+        fila = next(e for e in datos["empleados"] if e["id"] == self.normal.id)
+        self.assertEqual((fila["trabajando"], fila["inactivo"], fila["revista_inactivo"]), (False, True, True))
+        # trabajando: sólo el de 7 a 13; inactivos: revista Inactivo + con licencia
+        self.assertEqual((datos["resumen"]["trabajando"], datos["resumen"]["inactivos"]), (1, 2))
+
+    def test_etiqueta_de_modalidad_y_subdireccion(self):
+        from apps.calendario.models import Evento
+        from apps.organizacion.models import TipoUnidad, UnidadOrganizativa
+
+        self.d["planta"].etiqueta = "PP"
+        self.d["planta"].save()
+        direccion = self.d["area"].padre
+        sub = UnidadOrganizativa.objects.create(nombre="Subdirección de Redes", tipo=TipoUnidad.SUBDIRECCION, padre=direccion)
+        area_sub = UnidadOrganizativa.objects.create(nombre="Área de Redes", tipo=TipoUnidad.AREA, padre=sub)
+        en_sub = crear_empleado(area_sub, self.d["planta"], 9)
+        Evento.objects.create(fecha_desde=date(2026, 9, 18), fecha_hasta=date(2026, 9, 18), motivo="vencimiento de certificados")
+        Evento.objects.create(fecha_desde=date(2026, 10, 30), fecha_hasta=date(2026, 10, 30), motivo="lejano")
+        datos = self.api.get("/api/dashboard/estado/", {"desde": "2026-09-15"}).data
+        fila = next(e for e in datos["empleados"] if e["id"] == en_sub.id)
+        self.assertEqual((fila["direccion_id"], fila["subdireccion_id"], fila["modalidad_etiqueta"]), (direccion.id, sub.id, "PP"))
+        grupo = next(g for g in datos["grupos"] if g["id"] == direccion.id)
+        self.assertEqual(grupo["subdirecciones"], [{"id": sub.id, "nombre": "Subdirección de Redes"}])
+        # Eventos del día y de los próximos 7 días (en mayúsculas)
+        self.assertEqual([e["motivo"] for e in datos["eventos"]], ["VENCIMIENTO DE CERTIFICADOS"])
+        self.assertFalse(datos["eventos"][0]["en_curso"])
 
     def test_unidad_corta_en_la_tarjeta(self):
         from apps.organizacion.models import UnidadOrganizativa

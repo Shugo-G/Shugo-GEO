@@ -97,6 +97,8 @@ DATABASES = {
 }
 
 AUTH_USER_MODEL = "accounts.User"
+# Aplica los ajustes de acceso por módulo de cada usuario (apps/accounts/modulos.py).
+AUTHENTICATION_BACKENDS = ["apps.accounts.backends.BackendConAccesos"]
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

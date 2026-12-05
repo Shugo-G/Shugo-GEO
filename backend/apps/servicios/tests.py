@@ -50,7 +50,7 @@ class ServiciosTests(TestCase):
         r = self.api.post(
             "/api/servicios/internet/",
             {"sitio": "Edificio central", "direccion": "San Martín 660", "proveedor": self.claro.id, "numero_fsan": "ALCL1234",
-             "velocidad": "300 Mbps", "ip_publica": "200.1.2.3"},
+             "velocidad": "300 Mbps", "ip_publica": "200.1.2.3", "estado": self.activa.id, "coordenadas": "-54.80, -68.30"},
             format="json",
         )
         self.assertEqual(r.status_code, 201, r.data)
@@ -70,4 +70,59 @@ class ServiciosTests(TestCase):
         Proveedor.objects.filter(nombre="Supercanal").delete()
         seeds.cargar()
         self.assertFalse(Proveedor.objects.filter(nombre="Supercanal").exists())
-        self.assertEqual(list(EstadoLinea.objects.values_list("nombre", flat=True)), ["Activa", "Suspendida", "Dada de baja"])
+        self.assertEqual(
+            list(EstadoLinea.objects.values_list("nombre", "oculta")),
+            [("Activa", False), ("Inactiva", False), ("Suspendida", False), ("Dada de baja", True)],
+        )
+
+    def test_las_dadas_de_baja_se_ocultan_del_listado(self):
+        baja = EstadoLinea.objects.get(nombre="Dada de baja")
+        self.crear_linea(plan="Abono 10 GB")
+        self.crear_linea(numero="2901-111", estado=baja.id)
+        self.assertEqual(self.api.get("/api/servicios/lineas/").data["count"], 1)
+        self.assertEqual(self.api.get("/api/servicios/lineas/", {"estado": baja.id}).data["count"], 1)
+        self.assertEqual(self.api.get("/api/servicios/lineas/", {"incluir_ocultas": "true"}).data["count"], 2)
+        self.assertEqual(self.api.get("/api/servicios/lineas/", {"plan": "Abono 10 GB"}).data["count"], 1)
+        self.assertEqual(self.api.get("/api/servicios/lineas/planes/").data, ["Abono 10 GB"])
+        orden = self.api.get("/api/servicios/lineas/", {"ordering": "-area", "incluir_ocultas": "true"})
+        self.assertEqual(orden.status_code, 200)
+
+    def test_reporte_agrupado(self):
+        from apps.reportes.base import CLAVE_GRUPO
+
+        self.crear_linea()
+        self.crear_linea(numero="2901-2", area="Compras")
+        r = self.api.get("/api/reportes/lineas_moviles/", {"agrupar_lineas": "area"})
+        self.assertEqual(r.status_code, 200, r.data)
+        titulos = [f[CLAVE_GRUPO] for f in r.data["filas"] if CLAVE_GRUPO in f]
+        self.assertEqual(titulos, ["Área: Compras · 1 línea", "Área: Mesa de entradas · 1 línea"])
+        for formato in ("xlsx", "pdf"):
+            self.assertEqual(self.api.get("/api/reportes/lineas_moviles/", {"agrupar_lineas": "proveedor", "formato": formato}).status_code, 200)
+        self.assertEqual(self.api.get("/api/reportes/servicios_internet/", {"agrupar_internet": "estado"}).status_code, 200)
+
+    def test_tercerizado_con_adjunto(self):
+        import tempfile
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+
+        with tempfile.TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            r = self.api.post(
+                "/api/servicios/tercerizados/",
+                {"nombre": "BlueGin", "detalle": "Mantenimiento preventivo de SIAGEF", "expediente": "E-5812-2026",
+                 "orden_compra": "337-2026", "fecha_finalizacion": "2027-10-31", "estado": self.activa.id},
+                format="json",
+            )
+            self.assertEqual(r.status_code, 201, r.data)
+            self.assertEqual(r.data["estado_nombre"], "Activa")
+            # Dado de baja: sale del listado, salvo con "Todos" (incluir_ocultas)
+            baja = EstadoLinea.objects.get(nombre="Dada de baja")
+            otro = self.api.post("/api/servicios/tercerizados/", {"nombre": "Viejo", "estado": baja.id}, format="json")
+            self.assertEqual(otro.status_code, 201, otro.data)
+            self.assertEqual(self.api.get("/api/servicios/tercerizados/").data["count"], 1)
+            self.assertEqual(self.api.get("/api/servicios/tercerizados/", {"incluir_ocultas": "true"}).data["count"], 2)
+            archivo = SimpleUploadedFile("oc.pdf", b"%PDF-1.4 oc", content_type="application/pdf")
+            d = self.api.post("/api/servicios/documentos-tercerizado/", {"tercerizado": r.data["id"], "archivo": archivo}, format="multipart")
+            self.assertEqual(d.status_code, 201, d.data)
+            self.assertEqual(self.api.get(f"/api/servicios/tercerizados/{r.data['id']}/").data["documentos_count"], 1)
+            self.assertEqual(self.api.delete(f"/api/servicios/tercerizados/{r.data['id']}/").status_code, 204)

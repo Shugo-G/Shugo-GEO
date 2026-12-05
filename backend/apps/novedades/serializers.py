@@ -26,6 +26,7 @@ class TipoNovedadSerializer(CatalogoSerializer):
             "saldo_por_anio",
             "saldo_anual",
             "mostrar_saldo",
+            "cantidad_fracciones",
             "requiere_documentacion",
             "permite_sin_fecha_fin",
         ]

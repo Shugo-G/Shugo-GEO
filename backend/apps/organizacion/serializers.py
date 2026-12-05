@@ -83,7 +83,10 @@ class UnidadOrganizativaSerializer(CatalogoSerializer):
 class ModalidadContratacionSerializer(CatalogoSerializer):
     class Meta(CatalogoSerializer.Meta):
         model = ModalidadContratacion
-        fields = CatalogoSerializer.Meta.fields + ["usa_dni_como_legajo", "requiere_fecha_fin", "color"]
+        fields = CatalogoSerializer.Meta.fields + ["usa_dni_como_legajo", "requiere_fecha_fin", "color", "etiqueta"]
+
+    def validate_etiqueta(self, valor):
+        return (valor or "").strip().upper()
 
 
 class DocumentoUnidadSerializer(serializers.ModelSerializer):

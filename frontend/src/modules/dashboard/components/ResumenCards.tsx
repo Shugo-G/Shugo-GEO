@@ -24,8 +24,9 @@ function Punto({ color }: { color: string }) {
 }
 
 /**
- * Tarjetas del Inicio: total, trabajando, inactivos (fuera de horario, sólo al
- * mirar hoy) y una por cada artículo con licencias en curso, con su color.
+ * Tarjetas del Inicio: total, trabajando, inactivos (todos los que no trabajan:
+ * fuera de horario, situación de revista Inactivo o con alguna licencia) y una
+ * por cada artículo con licencias en curso, con su color. Total = Trabajando + Inactivos.
  * Al hacer clic filtran por ese estado.
  */
 export default function ResumenCards({ resumen, esUnDia, estadosActivos, onToggleEstado }: Props) {
@@ -36,7 +37,7 @@ export default function ResumenCards({ resumen, esUnDia, estadosActivos, onToggl
     <Row gutter={[12, 12]}>
       <Col xs={12} sm={8} flex="1 1 120px">
         <Card size="small" className={`kpi-card ${estadosActivos.length === 0 ? 'activa' : ''}`} style={estilo('#1F4E79')} onClick={() => onToggleEstado(null)}>
-          <Statistic title={<><TeamOutlined /> Total de empleados</>} value={resumen.total} />
+          <Statistic title={<><TeamOutlined /> TOTAL DE EMPLEADOS</>} value={resumen.total} />
         </Card>
       </Col>
       <Col xs={12} sm={8} flex="1 1 120px">
@@ -49,7 +50,7 @@ export default function ResumenCards({ resumen, esUnDia, estadosActivos, onToggl
           <Statistic
             title={
               <>
-                <CheckCircleFilled style={{ color: COLOR_ACTIVO }} /> {esUnDia ? 'Trabajando' : 'Sin ausencias en el período'}
+                <CheckCircleFilled style={{ color: COLOR_ACTIVO }} /> {esUnDia ? 'TRABAJANDO' : 'SIN AUSENCIAS EN EL PERÍODO'}
               </>
             }
             value={resumen.trabajando}
@@ -58,26 +59,24 @@ export default function ResumenCards({ resumen, esUnDia, estadosActivos, onToggl
           />
         </Card>
       </Col>
-      {resumen.inactivos !== null && (
-        <Col xs={12} sm={8} flex="1 1 120px">
-          <Card
-            size="small"
-            className={`kpi-card ${estadosActivos.includes('inactivo') ? 'activa' : ''}`}
-            style={estilo(COLOR_INACTIVO)}
-            onClick={() => onToggleEstado('inactivo')}
-          >
-            <Statistic
-              title={
-                <>
-                  <ClockCircleOutlined style={{ color: COLOR_INACTIVO }} /> Inactivos
-                </>
-              }
-              value={resumen.inactivos}
-              valueStyle={{ color: resumen.inactivos ? COLOR_INACTIVO : undefined }}
-            />
-          </Card>
-        </Col>
-      )}
+      <Col xs={12} sm={8} flex="1 1 120px">
+        <Card
+          size="small"
+          className={`kpi-card ${estadosActivos.includes('inactivo') ? 'activa' : ''}`}
+          style={estilo(COLOR_INACTIVO)}
+          onClick={() => onToggleEstado('inactivo')}
+        >
+          <Statistic
+            title={
+              <>
+                <ClockCircleOutlined style={{ color: COLOR_INACTIVO }} /> INACTIVOS
+              </>
+            }
+            value={resumen.inactivos}
+            valueStyle={{ color: resumen.inactivos ? COLOR_INACTIVO : undefined }}
+          />
+        </Card>
+      </Col>
       {enUso(resumen.por_tipo).map((c) => (
         <Col key={c.id} xs={12} sm={8} flex="1 1 120px">
           <Card

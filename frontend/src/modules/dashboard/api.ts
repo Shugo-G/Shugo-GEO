@@ -10,7 +10,6 @@ export interface FilaEstado {
   /** Nombre corto para la tarjeta (etiqueta o primer apellido y primer nombre). */
   nombre_tarjeta: string;
   cargo: string;
-  /** Área acortada ("SOPORTE TÉCNICO"); vacío si depende directamente de la dirección. */
   /** Nombre corto de la unidad (sin el prefijo \u201cDEPARTAMENTO DE\u201d). El completo es `unidad`. */
   unidad_corta: string;
   /** "08:00 a 15:00" */
@@ -24,9 +23,19 @@ export interface FilaEstado {
   /** Dirección a la que pertenece (o la Dirección General si depende de ella). */
   direccion_id: number | null;
   direccion: string;
+  /** Subdirección (sección dentro de la columna de su dirección); null si no depende de una. */
+  subdireccion_id: number | null;
+  subdireccion: string;
   modalidad_id: number;
   modalidad: string;
+  /** Sigla de la modalidad para la esquina de la tarjeta (PP, CA...). */
+  modalidad_etiqueta: string;
+  /** Situación de revista Inactivo: figura Inactivo todo el día. */
+  revista_inactivo: boolean;
+  /** Sin licencias y en funciones (puede estar fuera de horario: ver `inactivo`). */
   trabajando: boolean;
+  /** Sin licencias pero no trabajando: fuera de su horario (sólo hoy) o con revista Inactivo. */
+  inactivo: boolean;
   /** Cumple años el día consultado (sólo al mirar un día). */
   cumpleanios: boolean;
   novedades: NovedadResumen[];
@@ -46,12 +55,23 @@ export interface EstadoPersonal {
   es_un_dia: boolean;
   es_hoy: boolean;
   dia_habil: boolean;
-  /** `inactivos`: sin licencias pero fuera de horario; null cuando no se mira el día de hoy. */
-  resumen: { total: number; trabajando: number; inactivos: number | null; no_trabajando: number; por_tipo: ResumenArticulo[] };
+  /** `inactivos`: todos los que no están trabajando (fuera de horario, revista Inactivo o con licencia). */
+  resumen: { total: number; trabajando: number; inactivos: number; por_tipo: ResumenArticulo[] };
   empleados: FilaEstado[];
-  /** Columnas de la vista por dirección (Dirección General y sus direcciones), en orden. */
-  grupos: { id: number; nombre: string; tipo: string }[];
+  /** Columnas de la vista por dirección (Dirección General y sus direcciones), en orden, con sus subdirecciones. */
+  grupos: { id: number; nombre: string; tipo: string; subdirecciones: { id: number; nombre: string }[] }[];
   no_laborables: DiaNoLaborable[];
+  /** Eventos agendados del período y de los próximos 7 días. */
+  eventos: EventoProximo[];
+}
+
+export interface EventoProximo {
+  id: number;
+  desde: string;
+  hasta: string;
+  motivo: string;
+  /** Abarca el día (o período) consultado; si no, es próximo. */
+  en_curso: boolean;
 }
 
 /** Intervalo de actualización automática del Inicio ("tiempo real"). */
@@ -66,5 +86,8 @@ export function useEstadoPersonal(params: Params) {
   });
 }
 
-/** Sin licencias pero fuera de su horario (sólo al mirar el día de hoy). */
-export const esInactivo = (fila: Pick<FilaEstado, 'trabajando' | 'en_horario'>) => fila.trabajando && fila.en_horario === false;
+/** Sin licencias pero no trabajando: fuera de su horario (sólo hoy) o con situación de revista Inactivo. */
+export const esInactivo = (fila: Pick<FilaEstado, 'inactivo'>) => fila.inactivo;
+
+/** Trabajando ahora: sin licencias y no inactivo. */
+export const estaTrabajando = (fila: Pick<FilaEstado, 'trabajando' | 'inactivo'>) => fila.trabajando && !fila.inactivo;

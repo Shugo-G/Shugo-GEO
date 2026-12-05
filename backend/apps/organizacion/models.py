@@ -25,6 +25,7 @@ class TipoUnidad(models.TextChoices):
 
     DIRECCION_GENERAL = "DIRECCION_GENERAL", "Dirección General"
     DIRECCION = "DIRECCION", "Dirección"
+    SUBDIRECCION = "SUBDIRECCION", "Subdirección"
     AREA = "AREA", "Área"
 
     @classmethod
@@ -133,6 +134,12 @@ class ModalidadContratacion(CatalogoBase):
         help_text="Exige cargar la fecha de finalización del contrato.",
     )
     color = models.CharField("color", max_length=20, default="default", blank=True)
+    etiqueta = models.CharField(
+        "etiqueta",
+        max_length=10,
+        blank=True,
+        help_text="Sigla que se muestra en la esquina de la tarjeta del Inicio (p. ej. PP, CA, PFL).",
+    )
 
     history = HistoricalRecords()
 

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Segmented, Spin, Tooltip } from 'antd';
+import { Segmented, Spin, Switch, Tooltip } from 'antd';
 import { AppstoreOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
@@ -11,12 +11,31 @@ import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 import type { Params } from '@/core/api/types';
 import { tiposNovedadApi } from '@/shared/api/catalogos';
-import { useEventosCalendario } from './api';
+import { COLOR_EVENTO, useEventosCalendario } from './api';
 import CeldaDia from './CeldaDia';
 import DetalleDiaDrawer from './DetalleDiaDrawer';
+import EventoFormModal from './EventoFormModal';
+import type { EventoAgenda } from './api';
 import { construirDias, type InfoDia } from './dias';
 
 export type VistaCalendario = 'mes' | 'lista';
+
+/** El interruptor "Mostrar licencias" se recuerda en este navegador. */
+const CLAVE_PREFERENCIA = 'shugo.calendario.licencias';
+function leerPreferencia(): boolean {
+  try {
+    return localStorage.getItem(CLAVE_PREFERENCIA) !== 'no';
+  } catch {
+    return true;
+  }
+}
+function guardarPreferencia(valor: boolean) {
+  try {
+    localStorage.setItem(CLAVE_PREFERENCIA, valor ? 'si' : 'no');
+  } catch {
+    /* sin almacenamiento: sólo dura la sesión */
+  }
+}
 
 interface Props {
   /** Filtros del Inicio (unidad, modalidad, empleado) y artículos de licencia elegidos. */
@@ -38,7 +57,10 @@ interface Props {
 export default function CalendarioMensual({ filtros, mes, onCambiarMes, vista, onCambiarVista }: Props) {
   const navigate = useNavigate();
   const [rangoVisible, setRangoVisible] = useState<{ desde: string; hasta: string } | null>(null);
-  const [diaSeleccionado, setDiaSeleccionado] = useState<InfoDia | null>(null);
+  // Se guarda la fecha (no el contenido): así el detalle se actualiza al agregar o borrar un evento.
+  const [fechaSeleccionada, setFechaSeleccionada] = useState<string | null>(null);
+  const [eventoAbierto, setEventoAbierto] = useState<{ fecha?: string; evento?: EventoAgenda } | null>(null);
+  const [mostrarLicencias, setMostrarLicencias] = useState(leerPreferencia);
   const { data: articulos = [] } = tiposNovedadApi.useTodos({ activo: true });
 
   // La vista mensual incluye los días de los meses vecinos que muestra la cuadrícula.
@@ -49,16 +71,27 @@ export default function CalendarioMensual({ filtros, mes, onCambiarMes, vista, o
   const { data, isFetching } = useEventosCalendario({ ...rango, ...filtros }, true);
 
   const dias = useMemo(
-    () => (data ? construirDias(data.desde, data.hasta, data.novedades, data.no_laborables) : new Map<string, InfoDia>()),
+    () => (data ? construirDias(data.desde, data.hasta, data.novedades, data.no_laborables, data.eventos) : new Map<string, InfoDia>()),
     [data],
   );
   const total = data?.total_empleados ?? 0;
+  const diaSeleccionado: InfoDia | null = fechaSeleccionada ? dias.get(fechaSeleccionada) ?? null : null;
   const ordenArticulos = articulos.map((t) => t.id);
 
   const eventosLista = useMemo<EventInput[]>(() => {
     if (!data) return [];
     const hoy = dayjs().format('YYYY-MM-DD');
-    return data.novedades.map((n) => {
+    const agenda: EventInput[] = data.eventos.map((e) => ({
+      id: `e${e.id}`,
+      title: `Evento · ${e.motivo}`,
+      start: e.fecha_desde,
+      end: dayjs(e.fecha_hasta).add(1, 'day').format('YYYY-MM-DD'),
+      allDay: true,
+      backgroundColor: COLOR_EVENTO,
+      borderColor: COLOR_EVENTO,
+    }));
+    if (!mostrarLicencias) return agenda;
+    return [...agenda, ...data.novedades.map((n) => {
       // Las abiertas se muestran hasta hoy (su fin es desconocido).
       const fin = n.hasta ?? (n.desde > hoy ? n.desde : hoy);
       return {
@@ -71,8 +104,8 @@ export default function CalendarioMensual({ filtros, mes, onCambiarMes, vista, o
         borderColor: n.color,
         extendedProps: { empleadoId: n.empleado_id },
       };
-    });
-  }, [data]);
+    })];
+  }, [data, mostrarLicencias]);
 
   const alCambiarFechas = (inicio: Date, fin: Date, inicioMes: Date) => {
     setRangoVisible({ desde: dayjs(inicio).format('YYYY-MM-DD'), hasta: dayjs(fin).subtract(1, 'day').format('YYYY-MM-DD') });
@@ -84,7 +117,18 @@ export default function CalendarioMensual({ filtros, mes, onCambiarMes, vista, o
     <>
       {/* Las tarjetas de estado son las del Inicio (arriba de las pestañas); acá sólo la vista y la referencia del tinte. */}
       <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 16, margin: '4px 0 12px' }}>
-        {vista === 'mes' && (
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+          <Switch
+            size="small"
+            checked={mostrarLicencias}
+            onChange={(v) => {
+              setMostrarLicencias(v);
+              guardarPreferencia(v);
+            }}
+          />
+          Mostrar licencias
+        </label>
+        {vista === 'mes' && mostrarLicencias && (
           <Tooltip title="El fondo de cada día se tiñe de rojo según la proporción de personal ausente.">
             <span className="leyenda-tinte-texto">
               <span className="leyenda-tinte-barra" /> Días con más ausencias
@@ -114,7 +158,7 @@ export default function CalendarioMensual({ filtros, mes, onCambiarMes, vista, o
           firstDay={0}
           fixedWeekCount={false}
           events={vista === 'lista' ? eventosLista : []}
-          noEventsContent="Sin licencias en el mes"
+          noEventsContent={mostrarLicencias ? 'Sin licencias ni eventos en el mes' : 'Sin eventos en el mes'}
           datesSet={(info) => alCambiarFechas(info.start, info.end, info.view.currentStart)}
           dayCellContent={
             vista === 'mes'
@@ -125,19 +169,28 @@ export default function CalendarioMensual({ filtros, mes, onCambiarMes, vista, o
                     total={total}
                     esHoy={arg.isToday}
                     ordenArticulos={ordenArticulos}
+                    mostrarLicencias={mostrarLicencias}
                   />
                 )
               : undefined
           }
           dateClick={(arg) => {
-            const info = dias.get(dayjs(arg.date).format('YYYY-MM-DD'));
-            if (info) setDiaSeleccionado(info);
+            const fecha = dayjs(arg.date).format('YYYY-MM-DD');
+            if (dias.has(fecha)) setFechaSeleccionada(fecha);
           }}
-          eventClick={(info) => navigate(`/personal/${info.event.extendedProps.empleadoId}`)}
+          eventClick={(info) => info.event.extendedProps.empleadoId && navigate(`/personal/${info.event.extendedProps.empleadoId}`)}
         />
       </Spin>
 
-      <DetalleDiaDrawer info={diaSeleccionado} total={total} ordenArticulos={ordenArticulos} onClose={() => setDiaSeleccionado(null)} />
+      <DetalleDiaDrawer
+        info={diaSeleccionado}
+        total={total}
+        ordenArticulos={ordenArticulos}
+        mostrarLicencias={mostrarLicencias}
+        onClose={() => setFechaSeleccionada(null)}
+        onEvento={setEventoAbierto}
+      />
+      <EventoFormModal abierto={eventoAbierto} onClose={() => setEventoAbierto(null)} />
     </>
   );
 }

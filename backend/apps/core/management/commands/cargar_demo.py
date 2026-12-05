@@ -153,7 +153,7 @@ class Command(BaseCommand):
         anterior, actual = self.anio - 1, self.anio
         for emp in empleados:
             self._movimiento(emp, vacaciones, anterior, rnd.choice([4, 6, 8]), "Saldo remanente")
-            self._movimiento(emp, vacaciones, actual, rnd.choice([20, 25]), f"Asignación {actual}")
+            self._movimiento(emp, vacaciones, actual, rnd.choice([20, 25]), "")
         # Licencia invernal: acreditada al año actual (va a la bolsa de vacaciones de ese año).
         for emp in empleados:
             self._movimiento(emp, tipos["Licencia invernal"], actual, 10, f"Licencia invernal {actual}")

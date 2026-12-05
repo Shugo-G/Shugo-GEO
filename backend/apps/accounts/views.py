@@ -1,11 +1,13 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from rest_framework import status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .modulos import MODULOS, NivelAcceso
 from .serializers import CambiarPasswordSerializer, GroupSerializer, MeSerializer, UserSerializer
 
 User = get_user_model()
@@ -30,7 +32,7 @@ class CambiarPasswordView(APIView):
 
 
 class UserViewSet(viewsets.ModelViewSet):
-    queryset = User.objects.prefetch_related("groups").all()
+    queryset = User.objects.prefetch_related("groups", "accesos_modulo").all()
     serializer_class = UserSerializer
     search_fields = ["username", "first_name", "last_name", "email"]
     filterset_fields = ["is_active", "groups"]
@@ -40,6 +42,16 @@ class UserViewSet(viewsets.ModelViewSet):
         if serializer.instance == self.request.user and serializer.validated_data.get("is_active") is False:
             raise ValidationError({"is_active": "No puede desactivar su propio usuario."})
         serializer.save()
+
+    @action(detail=False, methods=["get"])
+    def modulos(self, request):
+        """Módulos y niveles para ajustar el acceso de un usuario."""
+        return Response(
+            {
+                "modulos": [{"clave": c, "nombre": n} for c, n, _ in MODULOS],
+                "niveles": [{"value": v, "label": l} for v, l in NivelAcceso.CHOICES],
+            }
+        )
 
     def perform_destroy(self, instance):
         if instance == self.request.user:

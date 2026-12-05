@@ -62,6 +62,12 @@ const PRESETS_PERIODO: { label: string; value: [Dayjs, Dayjs] }[] = [
 /** Días que muestra la grilla en modo "día" (desde la fecha elegida). */
 const DIAS_GRILLA_MODO_DIA = 14;
 
+/** "05/12" o "05/12 al 07/12". */
+function rangoEvento(desde: string, hasta: string) {
+  const d = dayjs(desde).format('DD/MM');
+  return desde === hasta ? d : `${d} al ${dayjs(hasta).format('DD/MM')}`;
+}
+
 export default function DashboardPage() {
   const { filtros, setFiltros, limpiar, lista } = useFiltrosUrl(FILTROS);
   const [busqueda, setBusqueda] = useState('');
@@ -300,6 +306,24 @@ export default function DashboardPage() {
           showIcon
           style={{ marginBottom: 16 }}
           message={`Días no laborables en el período: ${feriados.map((f) => `${fmtFecha(f.fecha)} (${f.motivo})`).join(' · ')}`}
+        />
+      )}
+
+      {data && data.eventos.length > 0 && (
+        <Alert
+          type="info"
+          showIcon
+          icon={<CalendarOutlined />}
+          style={{ marginBottom: 16 }}
+          message={
+            <span className="aviso-eventos">
+              {data.eventos.map((e) => (
+                <span key={e.id}>
+                  <b>{e.en_curso ? (modo === 'dia' ? 'Hoy' : 'En el período') : rangoEvento(e.desde, e.hasta)}:</b> {e.motivo}
+                </span>
+              ))}
+            </span>
+          }
         />
       )}
 

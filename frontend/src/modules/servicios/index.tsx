@@ -4,8 +4,9 @@ import type { AppModule } from '../types';
 
 const LINEAS = 'servicios.view_lineamovil';
 const INTERNET = 'servicios.view_serviciointernet';
+const TERCERIZADOS = 'servicios.view_tercerizado';
 
-/** Servicios contratados: dos secciones en el menú (líneas móviles e internet). */
+/** Servicios contratados: líneas móviles, internet y tercerizados. */
 const servicios: AppModule = {
   key: 'servicios',
   orden: 47,
@@ -17,12 +18,14 @@ const servicios: AppModule = {
       children: [
         { key: 'servicios-lineas', label: 'Líneas móviles', path: '/servicios/lineas', permiso: LINEAS },
         { key: 'servicios-internet', label: 'Internet', path: '/servicios/internet', permiso: INTERNET },
+        { key: 'servicios-tercerizados', label: 'Tercerizados', path: '/servicios/tercerizados', permiso: TERCERIZADOS },
       ],
     },
   ],
   routes: [
     { path: '/servicios/lineas', component: lazy(() => import('./pages/LineasPage')), permiso: LINEAS },
     { path: '/servicios/internet', component: lazy(() => import('./pages/InternetPage')), permiso: INTERNET },
+    { path: '/servicios/tercerizados', component: lazy(() => import('./pages/TercerizadosPage')), permiso: TERCERIZADOS },
   ],
 };
 

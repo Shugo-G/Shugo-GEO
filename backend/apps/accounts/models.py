@@ -1,4 +1,7 @@
 from django.contrib.auth.models import AbstractUser
+from django.db import models
+
+from .modulos import MODULOS, NivelAcceso
 
 
 class User(AbstractUser):
@@ -15,3 +18,19 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.get_full_name() or self.username
+
+
+class AccesoModulo(models.Model):
+    """Ajuste del acceso de un usuario a un módulo (reemplaza lo que da su rol en ese módulo)."""
+
+    usuario = models.ForeignKey(User, on_delete=models.CASCADE, related_name="accesos_modulo")
+    modulo = models.CharField("módulo", max_length=30, choices=[(c, n) for c, n, _ in MODULOS])
+    nivel = models.CharField("nivel de acceso", max_length=10, choices=NivelAcceso.CHOICES)
+
+    class Meta:
+        verbose_name = "acceso a módulo"
+        verbose_name_plural = "accesos a módulos"
+        constraints = [models.UniqueConstraint(fields=["usuario", "modulo"], name="acceso_unico_por_modulo")]
+
+    def __str__(self):
+        return f"{self.usuario} · {self.get_modulo_display()}: {self.get_nivel_display()}"

@@ -20,6 +20,8 @@ export interface CargoPatrimonial {
   planilla_cargo: string;
   iub: string;
   descripcion: string;
+  /** Quién lo está usando o en qué oficina está. */
+  en_uso: string;
   fecha_asignacion: string;
   vigente: boolean;
   fecha_cierre: string | null;

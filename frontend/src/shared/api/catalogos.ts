@@ -3,16 +3,17 @@ import { api } from '@/core/api/client';
 import { crearRecurso } from '@/core/api/crud';
 import type { Catalogo, DiaNoLaborable, DocumentoAdjunto } from '@/core/api/types';
 
-export type TipoUnidad = 'DIRECCION_GENERAL' | 'DIRECCION' | 'AREA';
+export type TipoUnidad = 'DIRECCION_GENERAL' | 'DIRECCION' | 'SUBDIRECCION' | 'AREA';
 
 /** Niveles de la estructura, de mayor a menor (mismo orden que en el backend). */
 export const TIPOS_UNIDAD: { value: TipoUnidad; label: string; color: string }[] = [
   { value: 'DIRECCION_GENERAL', label: 'Dirección General', color: 'geekblue' },
   { value: 'DIRECCION', label: 'Dirección', color: 'blue' },
+  { value: 'SUBDIRECCION', label: 'Subdirección', color: 'purple' },
   { value: 'AREA', label: 'Área', color: 'cyan' },
 ];
 
-/** Unidad organizativa: Dirección General › Dirección › Área. */
+/** Unidad organizativa: Dirección General › Dirección › Subdirección › Área. */
 export interface UnidadOrganizativa extends Catalogo {
   tipo: TipoUnidad;
   tipo_display: string;
@@ -53,6 +54,8 @@ export interface Modalidad extends Catalogo {
   usa_dni_como_legajo: boolean;
   requiere_fecha_fin: boolean;
   color: string;
+  /** Sigla para la esquina de la tarjeta del Inicio (PP, CA, PFL...). */
+  etiqueta: string;
 }
 
 /** Artículo de licencia (TipoNovedad en el backend). */
@@ -73,6 +76,8 @@ export interface TipoNovedad extends Catalogo {
   saldo_anual: boolean;
   /** Si es false, la bolsa no se muestra en fichas, saldos ni reportes. */
   mostrar_saldo: boolean;
+  /** Máximo de licencias en que puede tomarse la bolsa de cada año (null = sin límite). */
+  cantidad_fracciones: number | null;
   requiere_documentacion: boolean;
   permite_sin_fecha_fin: boolean;
 }
@@ -92,6 +97,15 @@ export const cargosApi = crearRecurso<Catalogo>('organizacion/cargos');
 export const adicionalesApi = crearRecurso<Catalogo>('organizacion/adicionales');
 export const tiposNovedadApi = crearRecurso<TipoNovedad>('novedades/tipos');
 export const noLaborablesApi = crearRecurso<DiaNoLaborable>('calendario/no-laborables');
+
+/** Evento agendado (Configuración › Eventos): sólo se ve en el calendario y en el aviso del Inicio. */
+export interface Evento {
+  id: number;
+  fecha_desde: string;
+  fecha_hasta: string;
+  motivo: string;
+}
+export const eventosApi = crearRecurso<Evento>('calendario/agenda');
 
 export interface DocumentoUnidad extends DocumentoAdjunto {
   unidad: number;

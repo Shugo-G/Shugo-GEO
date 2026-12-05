@@ -60,6 +60,9 @@ class CargoPatrimonial(TimeStampedModel):
         "IUB", max_length=60, db_index=True, help_text="Identificación única del bien; se mantiene en las transferencias."
     )
     descripcion = models.TextField("descripción", blank=True, help_text="Marca, modelo, número de serie, detalles.")
+    en_uso = models.CharField(
+        "en uso", max_length=160, blank=True, help_text="Quién lo está usando o en qué oficina está."
+    )
     fecha_asignacion = models.DateField("fecha de asignación")
 
     fecha_cierre = models.DateField("fecha de cierre", null=True, blank=True)

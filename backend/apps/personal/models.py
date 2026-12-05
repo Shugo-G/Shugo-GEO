@@ -40,14 +40,16 @@ class SituacionRevista(models.TextChoices):
     """
 
     ACTIVO = "ACTIVO", "Activo"
+    # Sigue en funciones (aparece en el Inicio), pero figura todo el día como Inactivo.
+    INACTIVO = "INACTIVO", "Inactivo"
     SUSPENDIDO = "SUSPENDIDO", "Suspendido"
     BAJA = "BAJA", "Baja"
 
 
 class EmpleadoQuerySet(models.QuerySet):
     def vigentes(self):
-        """Agentes en situación de revista activa."""
-        return self.filter(situacion_revista=SituacionRevista.ACTIVO)
+        """Agentes en funciones: situación de revista Activo o Inactivo (aparecen en el Inicio)."""
+        return self.filter(situacion_revista__in=[SituacionRevista.ACTIVO, SituacionRevista.INACTIVO])
 
     def con_relaciones(self):
         return self.select_related("unidad", "modalidad", "cargo").prefetch_related("adicionales")

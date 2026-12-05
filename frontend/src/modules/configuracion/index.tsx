@@ -51,6 +51,13 @@ const PANTALLAS: (MenuItemDef & Pick<RouteDef, 'component'>)[] = [
     component: catalogo('NoLaborablesPage'),
   },
   {
+    key: 'eventos',
+    label: 'Eventos',
+    path: '/configuracion/eventos',
+    permiso: 'calendario.view_evento',
+    component: catalogo('EventosPage'),
+  },
+  {
     key: 'servicios',
     label: 'Categoría de servicios',
     path: '/configuracion/servicios',

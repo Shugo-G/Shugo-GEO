@@ -11,8 +11,8 @@ from apps.novedades.selectors import novedades_en_periodo
 from apps.organizacion.selectors import Arbol
 from apps.personal.selectors import filtrar_empleados
 
-from .models import DiaNoLaborable, TipoDiaNoLaborable
-from .serializers import DiaNoLaborableSerializer
+from .models import DiaNoLaborable, Evento, TipoDiaNoLaborable
+from .serializers import DiaNoLaborableSerializer, EventoSerializer
 from .services import cargar_feriados_nacionales
 
 
@@ -84,13 +84,35 @@ class EventosCalendarioView(APIView):
         no_laborables = DiaNoLaborableSerializer(
             DiaNoLaborable.objects.filter(fecha__range=(desde, hasta)), many=True
         ).data
+        eventos_agenda = EventoSerializer(
+            Evento.objects.filter(fecha_desde__lte=hasta, fecha_hasta__gte=desde), many=True
+        ).data
         return Response(
             {
                 "desde": desde,
                 "hasta": hasta,
+                # Eventos agendados (Configuración › Eventos): sólo informativos.
+                "eventos": eventos_agenda,
                 # Agentes vigentes con los filtros aplicados: base para "trabajando X de Y".
                 "total_empleados": empleados.count(),
                 "novedades": eventos,
                 "no_laborables": no_laborables,
             }
         )
+
+
+class EventoFilter(django_filters.FilterSet):
+    desde = django_filters.DateFilter(field_name="fecha_hasta", lookup_expr="gte")
+    hasta = django_filters.DateFilter(field_name="fecha_desde", lookup_expr="lte")
+
+    class Meta:
+        model = Evento
+        fields = ["desde", "hasta"]
+
+
+class EventoViewSet(AuditedModelViewSet):
+    queryset = Evento.objects.all()
+    serializer_class = EventoSerializer
+    filterset_class = EventoFilter
+    search_fields = ["motivo"]
+    ordering_fields = ["fecha_desde", "fecha_hasta", "motivo"]

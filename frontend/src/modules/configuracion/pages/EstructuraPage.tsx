@@ -48,10 +48,15 @@ function DocumentosUnidad({ unidadId }: { unidadId: number }) {
 }
 
 const nivel = (tipo: TipoUnidad) => TIPOS_UNIDAD.findIndex((t) => t.value === tipo);
-const siguienteTipo = (tipo: TipoUnidad) => TIPOS_UNIDAD[nivel(tipo) + 1]?.value;
+/**
+ * Tipo sugerido al agregar una unidad dependiente. Debajo de una Dirección se sugiere Área
+ * (lo más común); la Subdirección se elige en "Tipo" y en el Inicio se ve dentro de la columna de su Dirección.
+ */
+const siguienteTipo = (tipo: TipoUnidad): TipoUnidad | undefined =>
+  tipo === 'DIRECCION' ? 'AREA' : TIPOS_UNIDAD[nivel(tipo) + 1]?.value;
 
 /**
- * Estructura organizativa en árbol: Dirección General › Direcciones › Áreas.
+ * Estructura organizativa en árbol: Dirección General › Direcciones › (Subdirecciones) › Áreas.
  * El personal puede asignarse a cualquier unidad, de cualquier nivel.
  */
 export default function EstructuraPage() {
@@ -186,7 +191,12 @@ export default function EstructuraPage() {
               <Popconfirm
                 title="¿Eliminar la unidad?"
                 description="No se puede eliminar si tiene personal o unidades dependientes; en ese caso desactívela."
-                onConfirm={() => eliminar.mutateAsync(n.id).catch((e) => message.error(mensajeError(e)))}
+                onConfirm={() =>
+                  eliminar
+                    .mutateAsync(n.id)
+                    .then(() => message.success('Unidad eliminada'))
+                    .catch((e) => message.error(mensajeError(e)))
+                }
               >
                 <Button type="text" size="small" danger icon={<DeleteOutlined />} />
               </Popconfirm>
@@ -221,7 +231,11 @@ export default function EstructuraPage() {
       />
       <Card size="small">
         {vista === 'arbol' ? (
-          <Organigrama arbol={arbol} onElegir={puedeEditar ? (n) => abrir({ ...n }, n) : undefined} />
+          <Organigrama
+            arbol={arbol}
+            onElegir={puedeEditar ? (n) => abrir({ ...n }, n) : undefined}
+            onAgregar={puedeAgregar ? (padre, tipo) => abrir({ tipo, padre: padre.id }) : undefined}
+          />
         ) : (
         <Table
           rowKey="id"
@@ -245,6 +259,37 @@ export default function EstructuraPage() {
         okText="Guardar"
         confirmLoading={guardar.isPending}
         destroyOnHidden
+        footer={(_, { OkBtn, CancelBtn }) => (
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+            <span>
+              {editando?.nodo && puedeEliminar && (
+                <Popconfirm
+                  title={`¿Eliminar ${editando.nodo.nombre}?`}
+                  description="No se puede eliminar si tiene personal o unidades dependientes; en ese caso desactívela."
+                  okText="Eliminar"
+                  okButtonProps={{ danger: true }}
+                  onConfirm={() =>
+                    eliminar
+                      .mutateAsync(editando.nodo!.id)
+                      .then(() => {
+                        message.success('Unidad eliminada');
+                        setEditando(null);
+                      })
+                      .catch((e) => message.error(mensajeError(e)))
+                  }
+                >
+                  <Button danger icon={<DeleteOutlined />}>
+                    Eliminar
+                  </Button>
+                </Popconfirm>
+              )}
+            </span>
+            <span style={{ display: 'flex', gap: 8 }}>
+              <CancelBtn />
+              <OkBtn />
+            </span>
+          </div>
+        )}
       >
         <Form form={form} layout="vertical" requiredMark="optional">
           <Form.Item name="nombre" label="Nombre" rules={[{ required: true, message: 'Obligatorio' }]}>

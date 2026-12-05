@@ -260,18 +260,18 @@ body {
   gap: 10px;
   padding: 12px;
 }
-/* Tarjeta cuadrada: foto arriba, datos debajo; la franja superior indica el estado. */
+/* Tarjeta compacta: ícono chico y modalidad arriba, datos debajo; la línea inferior indica el estado. */
 .tarjeta-agente {
   /* Tamaño fijo: todas las filas quedan parejas (una sola licencia visible + "+N"). */
   position: relative;
-  height: 224px;
+  height: 168px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
   gap: 2px;
-  padding: 10px 8px;
+  padding: 7px 8px 6px;
   text-align: center;
   border-radius: 10px;
   border: 1px solid #eef0f3;
@@ -289,8 +289,40 @@ body {
   outline: none;
 }
 .tarjeta-agente .icono-persona {
-  margin: 4px 0 6px;
-  box-shadow: 0 0 0 3px #fff;
+  box-shadow: 0 0 0 2px #fff;
+}
+/* Fila superior: ícono chico a la izquierda, sigla de la modalidad a la derecha. */
+.tarjeta-agente-cabecera {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 24px;
+  margin-bottom: 2px;
+}
+.tarjeta-agente-modalidad {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: #1f4e79;
+  background: #fff;
+  border: 1px solid #d6e0ea;
+  border-radius: 6px;
+  padding: 0 5px;
+  line-height: 18px;
+}
+/* Subdirección: sección dentro de la columna de su dirección, separada por una línea. */
+.columna-subdireccion {
+  border-top: 2px solid #dde3ea;
+}
+.columna-subdireccion-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px 0;
+  font-size: 13px;
 }
 /* Silueta de persona coloreada según el estado (reemplaza a las fotos). */
 .icono-persona {
@@ -618,7 +650,7 @@ body {
 .tarjeta-cumple {
   box-shadow: 0 0 0 2px #faad14;
 }
-.tarjeta-cumple > *:not(.confeti):not(.liston-cumple) {
+.tarjeta-cumple > *:not(.confeti) {
   position: relative;
   z-index: 1;
 }
@@ -667,31 +699,33 @@ body {
 }
 
 
-/* Listón diagonal "¡Feliz cumpleaños!" en la esquina superior izquierda */
+/* Cinta "¡Feliz cumpleaños!" en la fila superior, entre el ícono y la modalidad */
 .liston-cumple {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 104px;
-  height: 104px;
-  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
   pointer-events: none;
-  z-index: 2;
 }
 .liston-cumple span {
-  position: absolute;
-  top: 26px;
-  left: -38px;
-  width: 158px;
-  padding: 2px 0;
-  transform: rotate(-45deg);
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 1px 6px;
+  border-radius: 8px;
   background: linear-gradient(90deg, #fa8c16, #eb2f96);
   color: #fff;
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 700;
-  text-align: center;
-  letter-spacing: 0.2px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+/* Gorrito proporcionado al ícono chico de la tarjeta */
+.tarjeta-agente .gorro {
+  width: 14px;
+  height: 17px;
+  top: -8px;
+  right: -5px;
 }
 .tarjeta-agente-novedad {
   display: flex;
@@ -799,8 +833,27 @@ body {
   height: 20px;
   border-left: 2px solid #c9d6e3;
 }
+/* Una Dirección y sus Subdirecciones: tarjetas apiladas, unidas. */
+.organigrama-pila {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: top;
+}
+.organigrama-pila > .organigrama-nodo:not(:last-child) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.organigrama-nodo.unida {
+  margin-top: -1px;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+/* Áreas que dependen de una Subdirección */
+.organigrama-pila.de-subdireccion > .organigrama-nodo {
+  box-shadow: inset 3px 0 0 #722ed1, 0 1px 3px rgba(15, 42, 68, 0.08);
+}
 .organigrama-nodo {
-  display: inline-block;
+  position: relative;
   width: 184px;
   padding: 8px 10px;
   background: #fff;
@@ -843,4 +896,36 @@ body {
   margin-top: 4px;
   font-size: 11px;
   color: #595959;
+}
+
+/* Reportes: título de grupo en la vista previa */
+.reporte-fila-grupo > td {
+  background: #eef3f9 !important;
+  color: #1f4e79;
+}
+
+/* Aviso de eventos agendados en el Inicio */
+.aviso-eventos {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+  row-gap: 2px;
+}
+
+/* Botón "+" de cada unidad del organigrama */
+/* En la esquina superior derecha, por fuera de la tarjeta: no tapa el nombre. */
+.organigrama-agregar.ant-btn {
+  position: absolute;
+  top: -11px;
+  right: -9px;
+  z-index: 2;
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  font-size: 11px;
+  opacity: 0.55;
+}
+.organigrama-nodo:hover .organigrama-agregar.ant-btn,
+.organigrama-agregar.ant-btn:focus-visible {
+  opacity: 1;
 }

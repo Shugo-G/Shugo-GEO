@@ -48,6 +48,7 @@ export default function TablaCargos({ cargos, mostrarResponsable = false, ...tab
     { title: 'IUB', dataIndex: 'iub', key: 'iub', sorter: mostrarResponsable, width: 120, render: (v) => v || '—' },
     { title: 'Planilla', dataIndex: 'planilla_cargo', width: 120, render: (v) => v || '—' },
     { title: 'Descripción', dataIndex: 'descripcion', ellipsis: { showTitle: true } },
+    { title: 'En uso', dataIndex: 'en_uso', width: 160, ellipsis: { showTitle: true }, render: (v) => v || '—' },
     ...(mostrarResponsable
       ? ([
           {

@@ -7,22 +7,31 @@ de cada artículo de licencia.
 
 Al mirar el día de hoy se suma el horario de cada agente: quien no tiene
 licencias pero está fuera de su horario (o es fin de semana / día no laborable)
-figura como "Inactivo" y se cuenta aparte de "Trabajando".
+figura como "Inactivo". También figura Inactivo quien tiene situación de revista
+Inactivo. El contador de Inactivos suma además a los que tienen alguna licencia:
+Total = Trabajando + Inactivos.
 """
 from calendar import isleap
 from collections import Counter
 from datetime import date
 
+from datetime import timedelta
+
 from django.utils import timezone
 
-from apps.calendario.models import DiaNoLaborable
+from apps.calendario.models import DiaNoLaborable, Evento
 from apps.calendario.serializers import DiaNoLaborableSerializer
 from apps.calendario.services import es_habil
 from apps.core.fechas import es_fin_de_semana, hoy, parse_periodo, rango_fechas
 from apps.novedades.models import TipoNovedad
+from apps.organizacion.models import TipoUnidad
 from apps.organizacion.selectors import Arbol
 from apps.novedades.selectors import novedad_vigente_en, novedades_por_empleado, resumir_novedad
+from apps.personal.models import SituacionRevista
 from apps.personal.selectors import filtrar_empleados
+
+# Días hacia adelante que el aviso del Inicio muestra los próximos eventos.
+DIAS_PROXIMOS_EVENTOS = 7
 
 ESTADO_TRABAJANDO = "trabajando"
 ESTADO_INACTIVO = "inactivo"
@@ -43,6 +52,10 @@ def es_cumpleanios(nacimiento: date | None, dia: date | None) -> bool:
 
 def _fila_empleado(empleado, novedades, arbol: Arbol, dia: date | None = None, en_horario: bool | None = None) -> dict:
     direccion = arbol.agrupador(empleado.unidad_id)
+    subdireccion = arbol.agrupador(empleado.unidad_id, TipoUnidad.SUBDIRECCION)
+    if subdireccion is not None and subdireccion.tipo != TipoUnidad.SUBDIRECCION:
+        subdireccion = None
+    revista_inactivo = empleado.situacion_revista == SituacionRevista.INACTIVO
     return {
         "id": empleado.id,
         "legajo": empleado.legajo,
@@ -62,9 +75,17 @@ def _fila_empleado(empleado, novedades, arbol: Arbol, dia: date | None = None, e
         # Dirección a la que pertenece (o la Dirección General si depende directamente de ella).
         "direccion_id": direccion.id if direccion else None,
         "direccion": direccion.nombre if direccion else "",
+        # Subdirección (dentro de la columna de su dirección, en una sección aparte).
+        "subdireccion_id": subdireccion.id if subdireccion else None,
+        "subdireccion": subdireccion.nombre if subdireccion else "",
         "modalidad_id": empleado.modalidad_id,
         "modalidad": empleado.modalidad.nombre,
-        "trabajando": not novedades,
+        "modalidad_etiqueta": empleado.modalidad.etiqueta,
+        "revista_inactivo": revista_inactivo,
+        # Sin licencias y en funciones (puede estar fuera de su horario: ver `inactivo`).
+        "trabajando": not novedades and not revista_inactivo,
+        # Sin licencias pero no trabajando: fuera de su horario (sólo hoy) o con revista Inactivo.
+        "inactivo": not novedades and (revista_inactivo or en_horario is False),
         "novedades": [resumir_novedad(n) for n in novedades],
         # Sólo cuando se mira un día: la tarjeta del Inicio se muestra festiva. No se expone la fecha de nacimiento.
         "cumpleanios": es_cumpleanios(empleado.fecha_nacimiento, dia),
@@ -75,10 +96,11 @@ def _coincide_estado(fila: dict, estados: list[str]) -> bool:
     if not estados:
         return True
     tipos = {str(n["tipo_id"]) for n in fila["novedades"]}
-    inactivo = fila["trabajando"] and fila["en_horario"] is False
+    trabajando = fila["trabajando"] and not fila["inactivo"]
     return (
-        (ESTADO_TRABAJANDO in estados and fila["trabajando"] and not inactivo)
-        or (ESTADO_INACTIVO in estados and inactivo)
+        (ESTADO_TRABAJANDO in estados and trabajando)
+        # Igual que el contador: fuera de horario, revista Inactivo o con alguna licencia.
+        or (ESTADO_INACTIVO in estados and not trabajando)
         or bool(tipos.intersection(estados))
     )
 
@@ -98,18 +120,15 @@ def estado_personal(params) -> dict:
     arbol = Arbol()
     filas = []
     por_tipo = Counter()
-    trabajando = inactivos = 0
+    trabajando = 0
     for empleado in empleados:
         en_horario = (dia_habil and empleado.en_horario(hora_actual)) if es_hoy else None
         fila = _fila_empleado(
             empleado, novedades.get(empleado.id, []), arbol, desde if desde == hasta else None, en_horario
         )
         filas.append(fila)
-        if fila["trabajando"]:
-            if en_horario is False:
-                inactivos += 1
-            else:
-                trabajando += 1
+        if fila["trabajando"] and not fila["inactivo"]:
+            trabajando += 1
         for tipo_id in {n["tipo_id"] for n in fila["novedades"]}:
             por_tipo[tipo_id] += 1
 
@@ -126,9 +145,8 @@ def estado_personal(params) -> dict:
             "total": len(empleados),
             # En horario y sin licencias (si no se mira hoy: sin licencias).
             "trabajando": trabajando,
-            # Sin licencias pero fuera de su horario; None cuando no se mira el día de hoy.
-            "inactivos": inactivos if es_hoy else None,
-            "no_trabajando": len(empleados) - trabajando - inactivos,
+            # Todos los que no están trabajando: fuera de horario, revista Inactivo o con licencia.
+            "inactivos": len(empleados) - trabajando,
             "por_tipo": [
                 {"id": t.id, "nombre": t.nombre, "color": t.color, "cantidad": por_tipo.get(t.id, 0)}
                 for t in tipos.distinct().order_by("orden", "nombre")
@@ -136,9 +154,40 @@ def estado_personal(params) -> dict:
         },
         "empleados": [f for f in filas if _coincide_estado(f, estados)],
         # Columnas de la vista por dirección, en el orden de la estructura.
-        "grupos": [{"id": u.id, "nombre": u.nombre, "tipo": u.get_tipo_display()} for u in arbol.agrupadores()],
+        "grupos": [
+            {
+                "id": u.id,
+                "nombre": u.nombre,
+                "tipo": u.get_tipo_display(),
+                # Subdirecciones de la dirección (secciones dentro de su columna), en el orden de la estructura.
+                "subdirecciones": [
+                    {"id": s.id, "nombre": s.nombre}
+                    for s in arbol.agrupadores(TipoUnidad.SUBDIRECCION)
+                    if s.tipo == TipoUnidad.SUBDIRECCION and arbol.agrupador(s.id) == u
+                ],
+            }
+            for u in arbol.agrupadores()
+        ],
         "no_laborables": DiaNoLaborableSerializer(no_laborables, many=True).data,
+        # Eventos agendados del período y de los próximos días (aviso del Inicio).
+        "eventos": eventos_proximos(desde, hasta),
     }
+
+
+def eventos_proximos(desde: date, hasta: date) -> list[dict]:
+    """Eventos que abarcan el período o empiezan en los DIAS_PROXIMOS_EVENTOS siguientes."""
+    limite = hasta + timedelta(days=DIAS_PROXIMOS_EVENTOS)
+    eventos = Evento.objects.filter(fecha_desde__lte=limite, fecha_hasta__gte=desde).order_by("fecha_desde", "motivo")
+    return [
+        {
+            "id": e.id,
+            "desde": e.fecha_desde,
+            "hasta": e.fecha_hasta,
+            "motivo": e.motivo,
+            "en_curso": e.fecha_desde <= hasta,
+        }
+        for e in eventos
+    ]
 
 
 def grilla_periodo(params) -> dict:
@@ -172,7 +221,7 @@ def grilla_periodo(params) -> dict:
                     {"novedad_id": n.id, "tipo_id": n.tipo_id, "tipo": n.tipo.nombre, "color": n.tipo.color}
                     for n in vigentes
                 ]
-            if not vigentes:
+            if not vigentes and empleado.situacion_revista != SituacionRevista.INACTIVO:
                 trabajando_por_dia[dia] += 1
         fila = _fila_empleado(empleado, novedades.get(empleado.id, []), arbol)
         fila["celdas"] = celdas

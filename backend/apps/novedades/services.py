@@ -3,6 +3,7 @@ from datetime import date
 
 from apps.calendario.services import contar_dias
 
+from django.db import models
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
@@ -39,6 +40,13 @@ def validar_novedad(
 
     if tipo.saldo_anual and not anio_saldo:
         errores["anio_saldo"] = "Indique de qué año se descuentan los días."
+    if not errores and (limite := tipo.tipo_saldo.cantidad_fracciones) and (tipo.descuenta_saldo or tipo.saldo_de_id):
+        usadas = fracciones_usadas(empleado, tipo, anio_saldo, desde.year, excluir=instancia)
+        if usadas >= limite:
+            de_que = f"{tipo.tipo_saldo.nombre.lower()} {anio_saldo or desde.year}"
+            errores["fecha_desde"] = (
+                f"Ya se registraron {usadas} fracción(es) de {de_que}: el máximo es {limite}."
+            )
     if tipo.descuenta_saldo and not errores and dias:
         saldo = calcular_saldo(empleado, tipo, anio_saldo, excluir_novedad=instancia)
         if dias > saldo["disponible"]:
@@ -47,6 +55,19 @@ def validar_novedad(
                 f"Saldo insuficiente: dispone de {saldo['disponible']} día(s) de {de_que} y está registrando {dias}."
             )
     return errores
+
+
+def fracciones_usadas(empleado, tipo: TipoNovedad, anio_saldo: int | None, anio: int, excluir: Novedad | None = None) -> int:
+    """
+    Licencias (no anuladas) que el agente ya registró contra la misma bolsa de días
+    y el mismo año: el año de saldo si la bolsa es por año, si no el año de inicio.
+    """
+    bolsa = tipo.tipo_saldo
+    qs = Novedad.objects.filter(empleado=empleado).filter(models.Q(tipo=bolsa) | models.Q(tipo__saldo_de=bolsa))
+    qs = qs.filter(anio_saldo=anio_saldo) if tipo.saldo_anual else qs.filter(fecha_desde__year=anio)
+    if excluir is not None and excluir.pk:
+        qs = qs.exclude(pk=excluir.pk)
+    return qs.count()
 
 
 def interrumpir_novedad(novedad: Novedad, fecha_hasta: date, motivo: str = "") -> Novedad:

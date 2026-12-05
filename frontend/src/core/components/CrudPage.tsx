@@ -16,6 +16,7 @@ import {
   Table,
   Tag,
   Tooltip,
+  type FormInstance,
   type TableColumnsType,
 } from 'antd';
 import { DeleteOutlined, EditOutlined, HistoryOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
@@ -46,6 +47,8 @@ export interface CampoCrud<T> {
   renderTabla?: (valor: unknown, fila: T) => ReactNode;
   /** Sólo se muestra en la tabla (campos de sólo lectura). */
   soloTabla?: boolean;
+  /** Campo de ordenamiento del backend (`ordering`): la columna se puede ordenar con un clic. */
+  orden?: string;
 }
 
 interface Props<T extends { id: number }> {
@@ -63,8 +66,15 @@ interface Props<T extends { id: number }> {
   /** Acciones adicionales por fila (se muestran antes de editar/eliminar). */
   accionesFila?: (fila: T) => ReactNode;
   /** Se ejecuta después de guardar; `creado` indica si fue un alta. */
-  onGuardado?: (fila: T, creado: boolean) => void;
+  onGuardado?: (fila: T, creado: boolean, extras: Record<string, unknown>) => void | Promise<void>;
   anchoModal?: number;
+  /** Texto de la cantidad al pie del listado (por defecto "N registros"). */
+  textoTotal?: (total: number) => string;
+  /**
+   * Contenido adicional del formulario (después de los campos), p. ej. adjuntos.
+   * Los Form.Item cuyo nombre empieza con "_" no se envían a la API: llegan en `extras` de onGuardado.
+   */
+  contenidoModal?: (fila: T | null, form: FormInstance) => ReactNode;
 }
 
 function renderPorDefecto(tipo: TipoCampo, valor: unknown, opciones?: Opcion<string | number>[]) {
@@ -112,6 +122,8 @@ export default function CrudPage<T extends { id: number }>({
   accionesFila,
   onGuardado,
   anchoModal = 560,
+  textoTotal = (total) => `${total} ${total === 1 ? 'registro' : 'registros'}`,
+  contenidoModal,
 }: Props<T>) {
   const { message } = App.useApp();
   const { tienePermiso } = useAuth();
@@ -120,11 +132,17 @@ export default function CrudPage<T extends { id: number }>({
   const [pagina, setPagina] = useState(1);
   const [editando, setEditando] = useState<T | null | undefined>(undefined);
   const [historialDe, setHistorialDe] = useState<T | null>(null);
+  const [ordenamiento, setOrdenamiento] = useState<string>();
 
   const [app, modelo] = permiso.split('.');
   const puede = (accion: 'add' | 'change' | 'delete') => tienePermiso(`${app}.${accion}_${modelo}`);
 
-  const { data, isFetching } = recurso.useLista({ ...params, search: busqueda || undefined, page: pagina });
+  const { data, isFetching } = recurso.useLista({
+    ...params,
+    ...(ordenamiento ? { ordering: ordenamiento } : {}),
+    search: busqueda || undefined,
+    page: pagina,
+  });
   const guardar = recurso.useGuardar();
   const eliminar = recurso.useEliminar();
   const { data: historial, isLoading: cargandoHistorial } = recurso.useHistorial(historialDe?.id);
@@ -142,7 +160,9 @@ export default function CrudPage<T extends { id: number }>({
   };
 
   const onGuardar = async () => {
-    const valores = await form.validateFields();
+    const todos = await form.validateFields();
+    const extras = Object.fromEntries(Object.entries(todos).filter(([k]) => k.startsWith('_')));
+    const valores = Object.fromEntries(Object.entries(todos).filter(([k]) => !k.startsWith('_')));
     campos.forEach((c) => {
       const v = valores[c.nombre];
       if (c.tipo === 'fecha') valores[c.nombre] = v ? (v as dayjs.Dayjs).format('YYYY-MM-DD') : null;
@@ -153,7 +173,7 @@ export default function CrudPage<T extends { id: number }>({
       const guardado = (await guardar.mutateAsync({ ...valores, id: editando?.id } as never)) as T;
       message.success('Guardado correctamente');
       setEditando(undefined);
-      onGuardado?.(guardado, !editando);
+      await onGuardado?.(guardado, !editando, extras);
     } catch (e) {
       const errores = erroresDeCampos(e);
       if (errores.length) form.setFields(errores);
@@ -167,6 +187,9 @@ export default function CrudPage<T extends { id: number }>({
       .map((c) => ({
         title: c.etiqueta,
         dataIndex: c.nombre,
+        key: c.nombre,
+        sorter: !!c.orden,
+        sortOrder: c.orden && ordenamiento === c.orden ? ('ascend' as const) : c.orden && ordenamiento === `-${c.orden}` ? ('descend' as const) : null,
         render: (v: unknown, fila: T) => (c.renderTabla ? c.renderTabla(v, fila) : renderPorDefecto(c.tipo, v, c.opciones)),
       })),
     {
@@ -232,7 +255,14 @@ export default function CrudPage<T extends { id: number }>({
           dataSource={data?.results}
           loading={isFetching}
           scroll={{ x: 600 }}
-          pagination={{ current: pagina, pageSize: 25, total: data?.count, onChange: setPagina, hideOnSinglePage: true, showSizeChanger: false }}
+          pagination={{ current: pagina, pageSize: 25, total: data?.count, onChange: setPagina, showSizeChanger: false, showTotal: textoTotal }}
+          onChange={(_, __, sorter, { action }) => {
+            if (action !== 'sort') return;
+            const s = Array.isArray(sorter) ? sorter[0] : sorter;
+            const campo = campos.find((c) => c.nombre === s?.columnKey)?.orden;
+            setOrdenamiento(campo && s.order ? `${s.order === 'descend' ? '-' : ''}${campo}` : undefined);
+            setPagina(1);
+          }}
         />
       </Card>
 
@@ -259,6 +289,7 @@ export default function CrudPage<T extends { id: number }>({
               {entrada(c)}
             </Form.Item>
           ))}
+          {editando !== undefined && contenidoModal?.(editando, form)}
         </Form>
       </Modal>
 

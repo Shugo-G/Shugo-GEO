@@ -82,7 +82,7 @@ export default function AsignacionMasivaModal({ open, onClose, tipoInicial }: Pr
           </Col>
         </Row>
         <Form.Item name="motivo" label="Motivo / detalle">
-          <Input placeholder="Por defecto: Asignación <año>" maxLength={255} />
+          <Input placeholder="Opcional" maxLength={255} />
         </Form.Item>
         <Row gutter={12}>
           <Col xs={24} sm={12}>

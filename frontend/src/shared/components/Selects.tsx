@@ -9,7 +9,7 @@ import {
   type NodoUnidad,
   type TipoNovedad,
 } from '@/shared/api/catalogos';
-import { empleadosApi } from '@/shared/api/empleados';
+import { empleadosApi, EN_FUNCIONES } from '@/shared/api/empleados';
 import { insumosApi } from '@/shared/api/patrimonio';
 import { COLOR_ACTIVO, COLOR_INACTIVO } from '@/app/theme';
 
@@ -136,7 +136,7 @@ export const EstadoSelect = (props: Omit<SelectProps, 'options'>) => {
 
 /** Selector de empleados con búsqueda por apellido, nombre, legajo o DNI. */
 export const EmpleadoSelect = ({ incluirBajas = false, ...props }: Omit<SelectProps, 'options'> & { incluirBajas?: boolean }) => {
-  const { data = [], isLoading } = empleadosApi.useTodos(incluirBajas ? {} : { situacion_revista: 'ACTIVO' });
+  const { data = [], isLoading } = empleadosApi.useTodos(incluirBajas ? {} : { situacion_revista: EN_FUNCIONES });
   return (
     <Select
       allowClear

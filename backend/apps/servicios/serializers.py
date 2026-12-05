@@ -1,8 +1,9 @@
 from rest_framework import serializers
 
+from apps.core.archivos import tamanio_adjunto, validar_adjunto
 from apps.core.serializers import CatalogoSerializer
 
-from .models import EstadoLinea, LineaMovil, Proveedor, ServicioInternet, TipoSim
+from .models import DocumentoTercerizado, EstadoLinea, LineaMovil, Proveedor, ServicioInternet, Tercerizado, TipoSim
 
 
 class ProveedorSerializer(CatalogoSerializer):
@@ -18,6 +19,7 @@ class TipoSimSerializer(CatalogoSerializer):
 class EstadoLineaSerializer(CatalogoSerializer):
     class Meta(CatalogoSerializer.Meta):
         model = EstadoLinea
+        fields = CatalogoSerializer.Meta.fields + ["oculta"]
 
 
 class LineaMovilSerializer(serializers.ModelSerializer):
@@ -37,6 +39,7 @@ class LineaMovilSerializer(serializers.ModelSerializer):
             "proveedor_nombre",
             "estado",
             "estado_nombre",
+            "plan",
             "responsable",
             "area",
             "secretaria",
@@ -47,9 +50,13 @@ class LineaMovilSerializer(serializers.ModelSerializer):
     def validate_numero(self, valor):
         return valor.strip()
 
+    def validate_plan(self, valor):
+        return (valor or "").strip()
+
 
 class ServicioInternetSerializer(serializers.ModelSerializer):
     proveedor_nombre = serializers.CharField(source="proveedor.nombre", read_only=True)
+    estado_nombre = serializers.CharField(source="estado.nombre", read_only=True, default=None)
 
     class Meta:
         model = ServicioInternet
@@ -63,4 +70,52 @@ class ServicioInternetSerializer(serializers.ModelSerializer):
             "numero_fsan",
             "velocidad",
             "ip_publica",
+            "estado",
+            "estado_nombre",
+            "coordenadas",
         ]
+        extra_kwargs = {"estado": {"required": True, "allow_null": False}}
+
+
+class TercerizadoSerializer(serializers.ModelSerializer):
+    estado_nombre = serializers.CharField(source="estado.nombre", read_only=True, default=None)
+    documentos_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Tercerizado
+        fields = [
+            "id",
+            "nombre",
+            "detalle",
+            "expediente",
+            "orden_compra",
+            "fecha_finalizacion",
+            "estado",
+            "estado_nombre",
+            "documentos_count",
+        ]
+        extra_kwargs = {"estado": {"required": True, "allow_null": False}}
+
+    def get_documentos_count(self, obj):
+        return obj.documentos.count()
+
+
+class DocumentoTercerizadoSerializer(serializers.ModelSerializer):
+    subido_por_nombre = serializers.CharField(source="subido_por.__str__", read_only=True, default=None)
+    tamanio = serializers.SerializerMethodField()
+
+    class Meta:
+        model = DocumentoTercerizado
+        fields = ["id", "tercerizado", "archivo", "nombre_original", "descripcion", "subido", "subido_por_nombre", "tamanio"]
+        read_only_fields = ["nombre_original", "subido"]
+        extra_kwargs = {"archivo": {"write_only": True}}
+
+    def get_tamanio(self, obj):
+        return tamanio_adjunto(obj.archivo)
+
+    def validate_archivo(self, archivo):
+        return validar_adjunto(archivo)
+
+    def create(self, validated_data):
+        validated_data["nombre_original"] = validated_data["archivo"].name[:255]
+        return super().create(validated_data)

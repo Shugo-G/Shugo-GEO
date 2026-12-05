@@ -16,8 +16,10 @@ import PageHeader from '@/core/components/PageHeader';
 import {
   adicionalesApi,
   cargosApi,
+  eventosApi,
   modalidadesApi,
   noLaborablesApi,
+  type Evento,
   tiposNovedadApi,
   type Modalidad,
   type TipoNovedad,
@@ -91,6 +93,13 @@ export function ModalidadesPage() {
           ayuda: 'Si el agente no tiene legajo propio se completa con su DNI.',
         },
         { nombre: 'requiere_fecha_fin', etiqueta: 'Requiere fin de contrato', tipo: 'switch', valorInicial: false },
+        {
+          nombre: 'etiqueta',
+          etiqueta: 'Etiqueta',
+          tipo: 'texto',
+          ayuda: 'Sigla que se muestra en la esquina de la tarjeta del Inicio (p. ej. PP, CA, CLS, PFL). Se guarda en mayúsculas.',
+          renderTabla: (v) => (v ? <Tag>{String(v)}</Tag> : '—'),
+        },
         ...camposFinales<Modalidad>(),
       ]}
     />
@@ -198,6 +207,13 @@ export function TiposNovedadPage() {
           ayuda: 'Desmarcar para ocultar la bolsa de días de fichas, saldos y reportes (p. ej. una licencia de un año anterior ya consumida). Los datos se conservan.',
           renderTabla: (v, fila) => (fila.descuenta_saldo && !fila.saldo_de ? (v ? 'Sí' : <Tag>Oculto</Tag>) : '—'),
         },
+        {
+          nombre: 'cantidad_fracciones',
+          etiqueta: 'Cantidad de fracciones',
+          tipo: 'numero',
+          ayuda: 'Máximo de licencias en que se puede tomar la bolsa de días de cada año (p. ej. 3 para la licencia anual). Vacío = sin límite. Los artículos que usan el saldo de otro comparten el límite de esa bolsa.',
+          renderTabla: (v, fila) => (fila.saldo_de ? '—' : v ? String(v) : '—'),
+        },
         { nombre: 'requiere_documentacion', etiqueta: 'Requiere documentación', tipo: 'switch', valorInicial: false },
         {
           nombre: 'permite_sin_fecha_fin',
@@ -294,7 +310,39 @@ export function NoLaborablesPage() {
   );
 }
 
-/** Catálogos del módulo Servicios: proveedores, tipos de SIM y estados de línea. */
+/** Eventos agendados: sólo informativos, se ven en el calendario y en el aviso del Inicio. */
+export function EventosPage() {
+  const [anio, setAnio] = useState<number>(dayjs().year());
+  return (
+    <CrudPage<Evento>
+      titulo="Eventos"
+      recurso={eventosApi}
+      permiso="calendario.evento"
+      params={{ desde: `${anio}-01-01`, hasta: `${anio}-12-31`, ordering: 'fecha_desde' }}
+      filtrosExtra={
+        <Select
+          value={anio}
+          onChange={setAnio}
+          style={{ width: 110 }}
+          options={Array.from({ length: 5 }, (_, i) => dayjs().year() + 1 - i).map((a) => ({ value: a, label: a }))}
+        />
+      }
+      campos={[
+        { nombre: 'fecha_desde', etiqueta: 'Desde', tipo: 'fecha', requerido: true },
+        { nombre: 'fecha_hasta', etiqueta: 'Hasta', tipo: 'fecha', requerido: true, ayuda: 'Para un solo día, la misma fecha que "Desde".' },
+        {
+          nombre: 'motivo',
+          etiqueta: 'Motivo',
+          tipo: 'texto',
+          requerido: true,
+          ayuda: 'Por ejemplo: VENCIMIENTO DE CERTIFICADOS USHUAIA.GOB.AR. Se guarda en mayúsculas.',
+        },
+      ]}
+    />
+  );
+}
+
+/** Catálogos del módulo Servicios: proveedores, tipos de SIM y estados del servicio. */
 export function CategoriaServiciosPage() {
   const catalogo = (titulo: string, recurso: typeof proveedoresApi, permiso: string) => (
     <CrudPage<Catalogo> embebida titulo={titulo} recurso={recurso} permiso={permiso} campos={[...camposBase(), ...camposFinales()]} />
@@ -306,7 +354,29 @@ export function CategoriaServiciosPage() {
         items={[
           { key: 'proveedores', label: 'Proveedores', children: catalogo('Proveedor', proveedoresApi, 'servicios.proveedor') },
           { key: 'sim', label: 'SIM', children: catalogo('Tipo de SIM', tiposSimApi, 'servicios.tiposim') },
-          { key: 'estados', label: 'Estados de línea', children: catalogo('Estado de línea', estadosLineaApi, 'servicios.estadolinea') },
+          {
+            key: 'estados',
+            label: 'Estados del servicio',
+            children: (
+              <CrudPage<Catalogo & { oculta: boolean }>
+                embebida
+                titulo="Estado del servicio"
+                recurso={estadosLineaApi as never}
+                permiso="servicios.estadolinea"
+                campos={[
+                  ...camposBase<Catalogo & { oculta: boolean }>(),
+                  {
+                    nombre: 'oculta',
+                    etiqueta: 'Se oculta del listado',
+                    tipo: 'switch',
+                    valorInicial: false,
+                    ayuda: 'Las líneas móviles y sitios de internet con este estado no aparecen en los listados (p. ej. Dada de baja). Se pueden ver filtrando por el estado.',
+                  },
+                  ...camposFinales<Catalogo & { oculta: boolean }>(),
+                ]}
+              />
+            ),
+          },
         ]}
       />
     </>

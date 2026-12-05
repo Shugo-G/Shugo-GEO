@@ -59,7 +59,7 @@ class MovimientoSaldoViewSet(AuditedModelViewSet):
             tipo=datos["tipo_novedad"],
             anio=datos["anio"],
             dias=datos["dias"],
-            motivo=datos.get("motivo") or f"Asignación {datos['anio']}",
+            motivo=datos.get("motivo") or "",
             usuario=request.user,
             omitir_existentes=datos["omitir_existentes"],
         )

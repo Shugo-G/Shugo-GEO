@@ -5,8 +5,9 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from apps.core.archivos import descargar_adjunto
-from apps.core.fechas import parse_fecha_param
+from apps.core.fechas import hoy, parse_fecha_param
 from apps.core.viewsets import AuditedModelViewSet, CatalogoViewSet
+from apps.personal.models import Empleado
 
 from .filters import NovedadFilter
 from .models import DocumentoNovedad, Novedad, TipoNovedad
@@ -15,7 +16,7 @@ from .serializers import (
     NovedadSerializer,
     TipoNovedadSerializer,
 )
-from .services import anular_novedad, calcular_dias, eliminar_tipo, interrumpir_novedad, puede_eliminarse
+from .services import anular_novedad, calcular_dias, eliminar_tipo, fracciones_usadas, interrumpir_novedad, puede_eliminarse
 
 
 class TipoNovedadViewSet(CatalogoViewSet):
@@ -94,6 +95,27 @@ class NovedadViewSet(AuditedModelViewSet):
         if desde is None:
             raise ValidationError({"desde": "Indique la fecha de inicio."})
         return Response({"dias": calcular_dias(tipo, desde, hasta), "computo": tipo.get_computo_dias_display()})
+
+    @action(detail=False, methods=["get"])
+    def fracciones(self, request):
+        """
+        Fracciones de una bolsa para el formulario: límite del artículo, cuántas usó el agente
+        en ese año y cuántas le quedan. `anio` = año del saldo (o el de inicio de la licencia);
+        `excluir` = la licencia que se está editando.
+        """
+        params = request.query_params
+        try:
+            tipo = TipoNovedad.objects.select_related("saldo_de").get(pk=params.get("tipo"))
+            empleado = Empleado.objects.get(pk=params.get("empleado"))
+            anio = int(params.get("anio") or hoy().year)
+        except (TipoNovedad.DoesNotExist, Empleado.DoesNotExist, ValueError, TypeError):
+            raise ValidationError({"detail": "Indique empleado, artículo y año válidos."})
+        limite = tipo.tipo_saldo.cantidad_fracciones if (tipo.descuenta_saldo or tipo.saldo_de_id) else None
+        if not limite:
+            return Response({"limite": None, "usadas": None, "disponibles": None, "anio": anio})
+        excluir = Novedad.objects.filter(pk=params.get("excluir")).first() if params.get("excluir") else None
+        usadas = fracciones_usadas(empleado, tipo, anio if tipo.saldo_anual else None, anio, excluir=excluir)
+        return Response({"limite": limite, "usadas": usadas, "disponibles": max(limite - usadas, 0), "anio": anio})
 
     @action(detail=True, methods=["post"])
     def cerrar(self, request, pk=None):

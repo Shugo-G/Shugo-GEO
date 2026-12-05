@@ -23,7 +23,14 @@ FILTROS_DISPONIBLES = {
     "tipo_insumo": "Categoría de insumo",
     "adicional": "Adicional",
     "situacion_cargo": "Situación del cargo",
+    "proveedor": "Proveedor",
+    "estado_servicio": "Estado",
+    "agrupar_lineas": "Agrupar por",
+    "agrupar_internet": "Agrupar por",
 }
+
+# Clave de las filas que son el título de un grupo (se dibujan a lo ancho, en negrita).
+CLAVE_GRUPO = "_grupo"
 
 
 @dataclass
