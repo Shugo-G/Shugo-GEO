@@ -11,14 +11,36 @@ interface Props {
   onAgregar?: (padre: NodoUnidad, tipo: TipoUnidad) => void;
 }
 
-const COLORES: Record<string, string> = { DIRECCION_GENERAL: '#1f4e79', DIRECCION: '#1677ff', SUBDIRECCION: '#722ed1', AREA: '#13c2c2' };
+const COLORES: Record<TipoUnidad, string> = {
+  DIRECCION_GENERAL: '#1f4e79',
+  SUBDIRECCION_GENERAL: '#722ed1',
+  DIRECCION: '#1677ff',
+  SUBDIRECCION: '#722ed1',
+  DEPARTAMENTO: '#13c2c2',
+  DIVISION: '#faad14',
+};
+
+/** Subdirección que va dentro de la misma tarjeta de la unidad (apilada debajo). */
+const UNIDA_A: Partial<Record<TipoUnidad, TipoUnidad>> = {
+  DIRECCION_GENERAL: 'SUBDIRECCION_GENERAL',
+  DIRECCION: 'SUBDIRECCION',
+};
+
+/** Tipo de dependiente más habitual de cada nivel: va primero en el menú del "+". */
+const HIJO_HABITUAL: Partial<Record<TipoUnidad, TipoUnidad>> = {
+  DIRECCION_GENERAL: 'DIRECCION',
+  SUBDIRECCION_GENERAL: 'DIRECCION',
+  DIRECCION: 'DEPARTAMENTO',
+  SUBDIRECCION: 'DEPARTAMENTO',
+};
 
 const nivel = (tipo: TipoUnidad) => TIPOS_UNIDAD.findIndex((t) => t.value === tipo);
 
-/** Tipos que pueden depender de una unidad (los de menor nivel). Debajo de una Dirección, primero Área. */
+/** Tipos que pueden depender de una unidad (los de menor nivel), con el más habitual primero. */
 function tiposHijos(tipo: TipoUnidad) {
   const menores = TIPOS_UNIDAD.filter((t) => nivel(t.value) > nivel(tipo));
-  return tipo === 'DIRECCION' ? [...menores].sort((a) => (a.value === 'AREA' ? -1 : 1)) : menores;
+  const habitual = HIJO_HABITUAL[tipo];
+  return [...menores.filter((t) => t.value === habitual), ...menores.filter((t) => t.value !== habitual)];
 }
 
 /** "DIRECCIÓN DE SISTEMAS" → ["DIRECCIÓN", "DE SISTEMAS"]: el nombre se parte antes del primer "de". */
@@ -118,16 +140,18 @@ function Tarjeta({ nodo, onElegir, onAgregar, unida }: Omit<Props, 'arbol'> & { 
 }
 
 /**
- * Una unidad y sus dependientes. Las Subdirecciones de una Dirección van dentro de su
- * misma tarjeta (apiladas debajo); las áreas de las subdirecciones cuelgan junto con las
- * de la Dirección, marcadas en violeta.
+ * Una unidad y sus dependientes. La Subdirección General va dentro de la tarjeta de la
+ * Dirección General y las Subdirecciones dentro de la de su Dirección (apiladas debajo);
+ * lo que depende de ellas cuelga junto con lo de la unidad, marcado en violeta.
  */
 function Nodo({ nodo, onElegir, onAgregar, deSubdireccion }: Omit<Props, 'arbol'> & { nodo: NodoUnidad; deSubdireccion?: boolean }) {
-  const subdirecciones = nodo.tipo === 'DIRECCION' ? nodo.children.filter((h) => h.tipo === 'SUBDIRECCION') : [];
-  const hijos = [
-    ...ordenarHijos(nodo.children.filter((h) => !subdirecciones.includes(h))).map((h) => ({ nodo: h, deSub: false })),
-    ...subdirecciones.flatMap((s) => s.children.map((h) => ({ nodo: h, deSub: true }))),
-  ];
+  const unida = UNIDA_A[nodo.tipo];
+  const subdirecciones = unida ? nodo.children.filter((h) => h.tipo === unida) : [];
+  const deSub = new Set(subdirecciones.flatMap((s) => s.children.map((h) => h.id)));
+  const hijos = ordenarHijos([
+    ...nodo.children.filter((h) => !subdirecciones.includes(h)),
+    ...subdirecciones.flatMap((s) => s.children),
+  ]).map((h) => ({ nodo: h, deSub: deSub.has(h.id) }));
   return (
     <li>
       <div className={`organigrama-pila ${deSubdireccion ? 'de-subdireccion' : ''}`}>

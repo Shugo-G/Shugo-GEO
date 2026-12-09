@@ -1,4 +1,5 @@
 """Cálculo de saldos y asignaciones."""
+from calendar import isleap
 from datetime import date
 
 from django.db import transaction
@@ -158,7 +159,8 @@ def calcular_saldo(empleado, tipo: TipoNovedad, anio: int | None = None, excluir
 def asignar_dias_masivo(*, empleados, tipo: TipoNovedad, anio: int, dias: int, motivo: str, usuario, omitir_existentes=True):
     """
     Asigna días a varios empleados. Si `omitir_existentes`, saltea a quienes ya
-    tienen una asignación de ese tipo para el mismo año. Devuelve (creados, omitidos).
+    tienen una asignación de ese tipo para el mismo año. Devuelve
+    (empleados a los que se asignó, cantidad de omitidos).
     """
     ya_asignados = set()
     if omitir_existentes:
@@ -167,7 +169,9 @@ def asignar_dias_masivo(*, empleados, tipo: TipoNovedad, anio: int, dias: int, m
                 tipo_novedad=tipo, anio=anio, concepto=ConceptoMovimiento.ASIGNACION, empleado__in=empleados
             ).values_list("empleado_id", flat=True)
         )
-    nuevos = [
+    asignados = [e for e in empleados if e.id not in ya_asignados]
+    # save() individual para que quede registrado en el historial de cambios.
+    for empleado in asignados:
         MovimientoSaldo(
             empleado=empleado,
             tipo_novedad=tipo,
@@ -177,11 +181,70 @@ def asignar_dias_masivo(*, empleados, tipo: TipoNovedad, anio: int, dias: int, m
             fecha=hoy(),
             motivo=motivo,
             creado_por=usuario,
+        ).save()
+    return asignados, len(ya_asignados)
+
+
+def fecha_cumpleanios(nacimiento: date, anio: int) -> date:
+    """Cumpleaños en el año indicado (quien nació un 29/2 lo festeja el 28/2 en años no bisiestos)."""
+    if (nacimiento.month, nacimiento.day) == (2, 29) and not isleap(anio):
+        return date(anio, 2, 28)
+    return nacimiento.replace(year=anio)
+
+
+def registrar_licencias(
+    *,
+    empleados,
+    tipo: TipoNovedad,
+    anio: int,
+    usuario,
+    desde: date | None = None,
+    hasta: date | None = None,
+    motivo: str = "",
+    observaciones: str = "",
+) -> dict:
+    """
+    Registra la licencia a cada empleado, después de asignarle los días. En los
+    artículos del día de cumpleaños la fecha es el cumpleaños del agente en
+    `anio` (aunque no sea hábil); en el resto, el período indicado.
+    Devuelve {"registradas": n, "no_registradas": [{"empleado", "motivo"}]}.
+    """
+    from apps.novedades.services import calcular_dias, validar_novedad
+
+    registradas, no_registradas = 0, []
+    anio_saldo = anio if tipo.saldo_anual else None
+    for empleado in empleados:
+        if tipo.dia_cumpleanios:
+            if not empleado.fecha_nacimiento:
+                no_registradas.append({"empleado": empleado.nombre_completo, "motivo": "No tiene cargada la fecha de nacimiento."})
+                continue
+            inicio = fin = fecha_cumpleanios(empleado.fecha_nacimiento, anio)
+            dias = 1
+        else:
+            inicio, fin = desde, hasta
+            dias = calcular_dias(tipo, inicio, fin)
+        if Novedad.objects.filter(empleado=empleado, tipo=tipo, fecha_desde=inicio).exists():
+            no_registradas.append({"empleado": empleado.nombre_completo, "motivo": "Ya tiene registrada esa licencia."})
+            continue
+        errores = validar_novedad(
+            empleado=empleado, tipo=tipo, desde=inicio, hasta=fin, dias=dias, anio_saldo=anio_saldo
         )
-        for empleado in empleados
-        if empleado.id not in ya_asignados
-    ]
-    # save() individual para que quede registrado en el historial de cambios.
-    for movimiento in nuevos:
-        movimiento.save()
-    return len(nuevos), len(ya_asignados)
+        if errores:
+            motivo_error = " ".join(errores.values())
+            if tipo.dia_cumpleanios:
+                motivo_error = f"Cumpleaños {inicio:%d/%m/%Y}: {motivo_error}"
+            no_registradas.append({"empleado": empleado.nombre_completo, "motivo": motivo_error})
+            continue
+        Novedad.objects.create(
+            empleado=empleado,
+            tipo=tipo,
+            fecha_desde=inicio,
+            fecha_hasta=fin,
+            dias=dias if fin else None,
+            anio_saldo=anio_saldo,
+            motivo=motivo,
+            observaciones=observaciones,
+            creado_por=usuario,
+        )
+        registradas += 1
+    return {"registradas": registradas, "no_registradas": no_registradas}

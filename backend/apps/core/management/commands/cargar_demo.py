@@ -103,7 +103,7 @@ class Command(BaseCommand):
             unidades[direccion] = d
             for i, area in enumerate(areas, start=1):
                 unidades[area], _ = UnidadOrganizativa.objects.get_or_create(
-                    padre=d, nombre=area, defaults={"tipo": TipoUnidad.AREA, "orden": i}
+                    padre=d, nombre=area, defaults={"tipo": TipoUnidad.DEPARTAMENTO, "orden": i}
                 )
         return unidades
 

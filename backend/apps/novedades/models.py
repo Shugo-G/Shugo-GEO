@@ -71,6 +71,12 @@ class TipoNovedad(CatalogoBase):
         "Vacío = sin límite. Las licencias anuladas no cuentan.",
     )
     requiere_documentacion = models.BooleanField("requiere documentación", default=False)
+    dia_cumpleanios = models.BooleanField(
+        "se toma el día del cumpleaños",
+        default=False,
+        help_text="Al asignar días (movimiento o asignación masiva) se registra la licencia "
+        "automáticamente el día del cumpleaños del agente en el año elegido.",
+    )
     permite_sin_fecha_fin = models.BooleanField(
         "permite quedar abierta",
         default=False,

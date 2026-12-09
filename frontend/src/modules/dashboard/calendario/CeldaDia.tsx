@@ -57,7 +57,7 @@ export default function CeldaDia({ numero, info, total, esHoy, ordenArticulos, m
       </div>
       <div className="celda-dia-etiquetas">
         {eventos.map((e) => (
-          <Tooltip key={`e${e.id}`} title={`Evento: ${e.motivo}`}>
+          <Tooltip key={`e${e.id}-${e.fecha_desde}`} title={`Evento: ${e.motivo}`}>
             <span className="celda-dia-etiqueta celda-dia-evento" style={{ borderLeftColor: COLOR_EVENTO, background: `${COLOR_EVENTO}1f` }}>
               {e.motivo}
             </span>

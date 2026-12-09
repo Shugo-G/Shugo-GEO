@@ -66,7 +66,7 @@ export default function CalendarioMensual({ filtros, mes, onCambiarMes, vista, o
     if (!data) return [];
     const hoy = dayjs().format('YYYY-MM-DD');
     const agenda: EventInput[] = data.eventos.map((e) => ({
-      id: `e${e.id}`,
+      id: `e${e.id}-${e.fecha_desde}`,
       title: `Evento · ${e.motivo}`,
       start: e.fecha_desde,
       end: dayjs(e.fecha_hasta).add(1, 'day').format('YYYY-MM-DD'),

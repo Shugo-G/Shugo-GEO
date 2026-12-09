@@ -46,7 +46,10 @@ class CargoPatrimonialViewSet(AuditedModelViewSet):
     serializer_class = CargoPatrimonialSerializer
     filterset_class = CargoFilter
     search_fields = ["iub", "planilla_cargo", "descripcion", "legajo", "empleado__apellido", "empleado__nombre", "destino"]
-    ordering_fields = ["fecha_asignacion", "fecha_cierre", "iub", "empleado__apellido", "tipo_insumo__nombre"]
+    ordering_fields = [
+        "fecha_asignacion", "fecha_cierre", "iub", "empleado__apellido", "tipo_insumo__nombre",
+        "planilla_cargo", "descripcion", "en_uso", "tipo_cierre", "cantidad_documentos",
+    ]
 
     def perform_destroy(self, instance):
         # Error de carga: se borra el registro con sus archivos.

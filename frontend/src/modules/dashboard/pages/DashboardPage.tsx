@@ -145,6 +145,7 @@ export default function DashboardPage() {
       : descargarArchivo('/reportes/novedades_periodo/', { ...base, desde, hasta });
   };
 
+  const hastaOrden = (f: FilaEstado) => (f.novedades.length ? f.novedades[0].hasta ?? '9999-12-31' : '');
   const columnas: TableColumnsType<FilaEstado> = [
     {
       title: 'Empleado',
@@ -182,6 +183,7 @@ export default function DashboardPage() {
       title: 'Desde',
       key: 'desde',
       width: 110,
+      sorter: (a, b) => (a.novedades[0]?.desde ?? '').localeCompare(b.novedades[0]?.desde ?? ''),
       render: (_, fila) =>
         fila.novedades.length ? fila.novedades.map((n) => <div key={n.id}>{fmtFecha(n.desde)}</div>) : '—',
     },
@@ -189,6 +191,8 @@ export default function DashboardPage() {
       title: 'Hasta',
       key: 'hasta',
       width: 110,
+      // Sin licencia: vacío; licencia abierta: al final.
+      sorter: (a, b) => hastaOrden(a).localeCompare(hastaOrden(b)),
       render: (_, fila) =>
         fila.novedades.length
           ? fila.novedades.map((n) => (
@@ -320,7 +324,7 @@ export default function DashboardPage() {
           message={
             <span className="aviso-eventos">
               {data.eventos.map((e) => (
-                <span key={e.id}>
+                <span key={`${e.id}-${e.desde}`}>
                   <b>{e.en_curso ? (modo === 'dia' ? 'Hoy' : 'En el período') : rangoEvento(e.desde, e.hasta)}:</b> {e.motivo}
                 </span>
               ))}

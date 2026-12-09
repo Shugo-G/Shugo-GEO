@@ -19,12 +19,11 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from apps.calendario.models import DiaNoLaborable, Evento
+from apps.calendario.models import DiaNoLaborable
 from apps.calendario.serializers import DiaNoLaborableSerializer
-from apps.calendario.services import es_habil
+from apps.calendario.services import es_habil, ocurrencias_eventos
 from apps.core.fechas import es_fin_de_semana, hoy, parse_periodo, rango_fechas
 from apps.novedades.models import TipoNovedad
-from apps.organizacion.models import TipoUnidad
 from apps.organizacion.selectors import Arbol
 from apps.novedades.selectors import novedad_vigente_en, novedades_por_empleado, resumir_novedad
 from apps.personal.models import SituacionRevista
@@ -52,9 +51,6 @@ def es_cumpleanios(nacimiento: date | None, dia: date | None) -> bool:
 
 def _fila_empleado(empleado, novedades, arbol: Arbol, dia: date | None = None, en_horario: bool | None = None) -> dict:
     direccion = arbol.agrupador(empleado.unidad_id)
-    subdireccion = arbol.agrupador(empleado.unidad_id, TipoUnidad.SUBDIRECCION)
-    if subdireccion is not None and subdireccion.tipo != TipoUnidad.SUBDIRECCION:
-        subdireccion = None
     revista_inactivo = empleado.situacion_revista == SituacionRevista.INACTIVO
     return {
         "id": empleado.id,
@@ -64,6 +60,7 @@ def _fila_empleado(empleado, novedades, arbol: Arbol, dia: date | None = None, e
         # sin cargo → nombre completo de la unidad ("unidad").
         "nombre_tarjeta": empleado.nombre_tarjeta,
         "cargo": empleado.cargo.nombre if empleado.cargo_id else "",
+        "cargo_resaltado": bool(empleado.cargo_id and empleado.cargo.resaltar),
         "unidad_corta": empleado.unidad.nombre_tarjeta,
         "horario": empleado.horario,
         # Sólo al mirar hoy: dentro de su horario en un día hábil. None = no aplica (otra fecha o período).
@@ -72,15 +69,14 @@ def _fila_empleado(empleado, novedades, arbol: Arbol, dia: date | None = None, e
         "unidad": empleado.unidad.nombre,
         "unidad_tipo": empleado.unidad.get_tipo_display(),
         "unidad_ruta": arbol.ruta(empleado.unidad_id),
-        # Dirección a la que pertenece (o la Dirección General si depende directamente de ella).
+        # Dirección a la que pertenece (o la Dirección General si depende directamente de ella
+        # o de la Subdirección General). Las subdirecciones no forman columna propia.
         "direccion_id": direccion.id if direccion else None,
         "direccion": direccion.nombre if direccion else "",
-        # Subdirección (dentro de la columna de su dirección, en una sección aparte).
-        "subdireccion_id": subdireccion.id if subdireccion else None,
-        "subdireccion": subdireccion.nombre if subdireccion else "",
         "modalidad_id": empleado.modalidad_id,
         "modalidad": empleado.modalidad.nombre,
         "modalidad_etiqueta": empleado.modalidad.etiqueta,
+        "modalidad_orden": empleado.modalidad.orden,
         "revista_inactivo": revista_inactivo,
         # Sin licencias y en funciones (puede estar fuera de su horario: ver `inactivo`).
         "trabajando": not novedades and not revista_inactivo,
@@ -159,12 +155,6 @@ def estado_personal(params) -> dict:
                 "id": u.id,
                 "nombre": u.nombre,
                 "tipo": u.get_tipo_display(),
-                # Subdirecciones de la dirección (secciones dentro de su columna), en el orden de la estructura.
-                "subdirecciones": [
-                    {"id": s.id, "nombre": s.nombre}
-                    for s in arbol.agrupadores(TipoUnidad.SUBDIRECCION)
-                    if s.tipo == TipoUnidad.SUBDIRECCION and arbol.agrupador(s.id) == u
-                ],
             }
             for u in arbol.agrupadores()
         ],
@@ -177,16 +167,15 @@ def estado_personal(params) -> dict:
 def eventos_proximos(desde: date, hasta: date) -> list[dict]:
     """Eventos que abarcan el período o empiezan en los DIAS_PROXIMOS_EVENTOS siguientes."""
     limite = hasta + timedelta(days=DIAS_PROXIMOS_EVENTOS)
-    eventos = Evento.objects.filter(fecha_desde__lte=limite, fecha_hasta__gte=desde).order_by("fecha_desde", "motivo")
     return [
         {
-            "id": e.id,
-            "desde": e.fecha_desde,
-            "hasta": e.fecha_hasta,
-            "motivo": e.motivo,
-            "en_curso": e.fecha_desde <= hasta,
+            "id": e["id"],
+            "desde": e["fecha_desde"],
+            "hasta": e["fecha_hasta"],
+            "motivo": e["motivo"],
+            "en_curso": e["fecha_desde"] <= hasta,
         }
-        for e in eventos
+        for e in ocurrencias_eventos(desde, limite)
     ]
 
 

@@ -41,10 +41,10 @@ export default function InternetPage() {
           renderTabla: (_, s) => <EstadoTag nombre={s.estado_nombre} id={s.estado} />,
           orden: 'estado__nombre',
         },
-        { nombre: 'numero_cliente', etiqueta: 'Número de cliente', tipo: 'texto' },
-        { nombre: 'numero_fsan', etiqueta: 'Número de FSAN', tipo: 'texto' },
-        { nombre: 'velocidad', etiqueta: 'Velocidad de internet', tipo: 'texto', ayuda: 'Por ejemplo: 300 Mbps.' },
-        { nombre: 'ip_publica', etiqueta: 'IP pública', tipo: 'texto' },
+        { nombre: 'numero_cliente', etiqueta: 'Número de cliente', tipo: 'texto', orden: 'numero_cliente' },
+        { nombre: 'numero_fsan', etiqueta: 'Número de FSAN', tipo: 'texto', orden: 'numero_fsan' },
+        { nombre: 'velocidad', etiqueta: 'Velocidad de internet', tipo: 'texto', ayuda: 'Por ejemplo: 300 Mbps.', orden: 'velocidad' },
+        { nombre: 'ip_publica', etiqueta: 'IP pública', tipo: 'texto', orden: 'ip_publica' },
         {
           nombre: 'coordenadas',
           etiqueta: 'Coordenadas',
@@ -52,6 +52,7 @@ export default function InternetPage() {
           ayuda: 'Latitud, longitud. Por ejemplo: -54.8019, -68.3030 (desde Google Maps: clic derecho sobre el lugar).',
           renderTabla: (v) => (v as string) || '—',
         },
+        { nombre: 'descripcion', etiqueta: 'Descripción', tipo: 'textarea' },
       ]}
     />
   );

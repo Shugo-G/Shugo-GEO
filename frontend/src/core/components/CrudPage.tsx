@@ -47,8 +47,12 @@ export interface CampoCrud<T> {
   renderTabla?: (valor: unknown, fila: T) => ReactNode;
   /** Sólo se muestra en la tabla (campos de sólo lectura). */
   soloTabla?: boolean;
-  /** Campo de ordenamiento del backend (`ordering`): la columna se puede ordenar con un clic. */
-  orden?: string;
+  /**
+   * Campo de ordenamiento del backend (`ordering`): la columna se ordena con un clic.
+   * Por defecto, el propio campo (salvo los select de otro catálogo, que necesitan p. ej.
+   * "proveedor__nombre"); `false` = columna sin ordenamiento.
+   */
+  orden?: string | false;
 }
 
 interface Props<T extends { id: number }> {
@@ -181,6 +185,8 @@ export default function CrudPage<T extends { id: number }>({
     }
   };
 
+  const campoOrden = (c: CampoCrud<T>) =>
+    c.orden === false ? undefined : (c.orden ?? (c.tipo === 'select' && c.componente ? undefined : c.nombre));
   const columnas: TableColumnsType<T> = [
     ...campos
       .filter((c) => c.enTabla ?? c.tipo !== 'textarea')
@@ -188,8 +194,9 @@ export default function CrudPage<T extends { id: number }>({
         title: c.etiqueta,
         dataIndex: c.nombre,
         key: c.nombre,
-        sorter: !!c.orden,
-        sortOrder: c.orden && ordenamiento === c.orden ? ('ascend' as const) : c.orden && ordenamiento === `-${c.orden}` ? ('descend' as const) : null,
+        sorter: !!campoOrden(c),
+        sortOrder:
+          ordenamiento === campoOrden(c) ? ('ascend' as const) : ordenamiento === `-${campoOrden(c)}` ? ('descend' as const) : null,
         render: (v: unknown, fila: T) => (c.renderTabla ? c.renderTabla(v, fila) : renderPorDefecto(c.tipo, v, c.opciones)),
       })),
     {
@@ -259,7 +266,8 @@ export default function CrudPage<T extends { id: number }>({
           onChange={(_, __, sorter, { action }) => {
             if (action !== 'sort') return;
             const s = Array.isArray(sorter) ? sorter[0] : sorter;
-            const campo = campos.find((c) => c.nombre === s?.columnKey)?.orden;
+            const elegido = campos.find((c) => c.nombre === s?.columnKey);
+            const campo = elegido && campoOrden(elegido);
             setOrdenamiento(campo && s.order ? `${s.order === 'descend' ? '-' : ''}${campo}` : undefined);
             setPagina(1);
           }}

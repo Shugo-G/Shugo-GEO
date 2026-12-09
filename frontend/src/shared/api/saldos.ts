@@ -55,4 +55,20 @@ export const asignacionMasiva = async (datos: {
   modalidad?: number[];
   empleados?: number[];
   omitir_existentes: boolean;
-}) => (await api.post<{ creados: number; omitidos: number }>('/vacaciones/movimientos/asignacion-masiva/', datos)).data;
+  registrar_licencia?: boolean;
+  fecha_desde?: string | null;
+  fecha_hasta?: string | null;
+  observaciones?: string;
+}) =>
+  (
+    await api.post<{ creados: number; omitidos: number; licencias?: ResultadoLicencias }>(
+      '/vacaciones/movimientos/asignacion-masiva/',
+      datos,
+    )
+  ).data;
+
+/** Licencias registradas al asignar días (día del cumpleaños o "Registrar licencia" en la asignación masiva). */
+export interface ResultadoLicencias {
+  registradas: number;
+  no_registradas: { empleado: string; motivo: string }[];
+}

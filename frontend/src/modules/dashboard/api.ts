@@ -10,6 +10,8 @@ export interface FilaEstado {
   /** Nombre corto para la tarjeta (etiqueta o primer apellido y primer nombre). */
   nombre_tarjeta: string;
   cargo: string;
+  /** El cargo tiene marcado "Resaltar": se muestra en negrita. */
+  cargo_resaltado: boolean;
   /** Nombre corto de la unidad (sin el prefijo \u201cDEPARTAMENTO DE\u201d). El completo es `unidad`. */
   unidad_corta: string;
   /** "08:00 a 15:00" */
@@ -23,13 +25,12 @@ export interface FilaEstado {
   /** Dirección a la que pertenece (o la Dirección General si depende de ella). */
   direccion_id: number | null;
   direccion: string;
-  /** Subdirección (sección dentro de la columna de su dirección); null si no depende de una. */
-  subdireccion_id: number | null;
-  subdireccion: string;
   modalidad_id: number;
   modalidad: string;
   /** Sigla de la modalidad para la esquina de la tarjeta (PP, CA...). */
   modalidad_etiqueta: string;
+  /** Orden de la modalidad en el catálogo: las tarjetas se ordenan por modalidad. */
+  modalidad_orden: number;
   /** Situación de revista Inactivo: figura Inactivo todo el día. */
   revista_inactivo: boolean;
   /** Sin licencias y en funciones (puede estar fuera de horario: ver `inactivo`). */
@@ -58,8 +59,8 @@ export interface EstadoPersonal {
   /** `inactivos`: todos los que no están trabajando (fuera de horario, revista Inactivo o con licencia). */
   resumen: { total: number; trabajando: number; inactivos: number; por_tipo: ResumenArticulo[] };
   empleados: FilaEstado[];
-  /** Columnas de la vista por dirección (Dirección General y sus direcciones), en orden, con sus subdirecciones. */
-  grupos: { id: number; nombre: string; tipo: string; subdirecciones: { id: number; nombre: string }[] }[];
+  /** Columnas de la vista por dirección (Dirección General y sus direcciones), en orden. */
+  grupos: { id: number; nombre: string; tipo: string }[];
   no_laborables: DiaNoLaborable[];
   /** Eventos agendados del período y de los próximos 7 días. */
   eventos: EventoProximo[];

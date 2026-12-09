@@ -36,6 +36,7 @@ export interface ServicioInternet {
   estado_nombre: string | null;
   /** "latitud, longitud" */
   coordenadas: string;
+  descripcion: string;
 }
 
 /** Estado del servicio (líneas e internet). Los que "se ocultan" no aparecen en los listados. */
@@ -49,6 +50,7 @@ export interface Tercerizado {
   detalle: string;
   expediente: string;
   orden_compra: string;
+  fecha_inicio: string | null;
   fecha_finalizacion: string | null;
   estado: number;
   estado_nombre: string | null;

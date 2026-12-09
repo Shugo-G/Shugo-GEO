@@ -81,7 +81,7 @@ class NovedadViewSet(AuditedModelViewSet):
     serializer_class = NovedadSerializer
     filterset_class = NovedadFilter
     search_fields = ["empleado__apellido", "empleado__nombre", "empleado__legajo", "motivo", "observaciones"]
-    ordering_fields = ["fecha_desde", "fecha_hasta", "empleado__apellido", "dias"]
+    ordering_fields = ["fecha_desde", "fecha_hasta", "empleado__apellido", "tipo__nombre", "dias", "motivo", "cantidad_documentos"]
 
     @action(detail=False, methods=["get"], url_path="calcular-dias")
     def calcular_dias(self, request):

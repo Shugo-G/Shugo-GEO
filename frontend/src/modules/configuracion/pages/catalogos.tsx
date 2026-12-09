@@ -19,6 +19,8 @@ import {
   eventosApi,
   modalidadesApi,
   noLaborablesApi,
+  REPETICIONES,
+  type Cargo,
   type Evento,
   tiposNovedadApi,
   type Modalidad,
@@ -57,11 +59,21 @@ export function TiposInsumoPage() {
 
 export function CargosPage() {
   return (
-    <CrudPage<Catalogo>
+    <CrudPage<Cargo>
       titulo="Cargos"
       recurso={cargosApi}
       permiso="organizacion.cargo"
-      campos={[...camposBase(), ...camposFinales()]}
+      campos={[
+        ...camposBase<Cargo>(),
+        {
+          nombre: 'resaltar',
+          etiqueta: 'Resaltar',
+          tipo: 'switch',
+          valorInicial: false,
+          ayuda: 'Muestra el cargo en negrita en las tarjetas del Inicio.',
+        },
+        ...camposFinales<Cargo>(),
+      ]}
     />
   );
 }
@@ -190,6 +202,7 @@ export function TiposNovedadPage() {
           componente: <TipoNovedadSelect soloConSaldo placeholder="Saldo propio" />,
           ayuda: 'Comparte la bolsa de días de otro artículo: sus acreditaciones suman a esa bolsa y sus licencias descuentan de ella (p. ej. Licencia invernal → Licencia vacaciones).',
           renderTabla: (_, fila) => fila.saldo_de_nombre ?? (fila.descuenta_saldo ? 'Propio' : '—'),
+          orden: 'saldo_de__nombre',
         },
         {
           nombre: 'saldo_por_anio',
@@ -215,6 +228,15 @@ export function TiposNovedadPage() {
           renderTabla: (v, fila) => (fila.saldo_de ? '—' : v ? String(v) : '—'),
         },
         { nombre: 'requiere_documentacion', etiqueta: 'Requiere documentación', tipo: 'switch', valorInicial: false },
+        {
+          nombre: 'dia_cumpleanios',
+          etiqueta: 'Se toma el día del cumpleaños',
+          tipo: 'switch',
+          valorInicial: false,
+          ayuda:
+            'Al asignar días (nuevo movimiento o asignación masiva) se registra la licencia automáticamente el día del cumpleaños del agente en el año elegido.',
+          renderTabla: (v) => (v ? 'Sí' : '—'),
+        },
         {
           nombre: 'permite_sin_fecha_fin',
           etiqueta: 'Permite quedar abierta',
@@ -336,6 +358,21 @@ export function EventosPage() {
           tipo: 'texto',
           requerido: true,
           ayuda: 'Por ejemplo: VENCIMIENTO DE CERTIFICADOS USHUAIA.GOB.AR. Se guarda en mayúsculas.',
+        },
+        {
+          nombre: 'repetir',
+          etiqueta: 'Repetir',
+          tipo: 'select',
+          opciones: REPETICIONES,
+          valorInicial: '',
+          ayuda: 'Repite la fecha seleccionada todos los meses o todos los años.',
+          renderTabla: (_, fila) => (fila.repetir ? <Tag color="purple">{fila.repetir_display}</Tag> : '—'),
+        },
+        {
+          nombre: 'repetir_hasta',
+          etiqueta: 'Repetir hasta',
+          tipo: 'fecha',
+          ayuda: 'Sólo si se repite. Vacío = se repite sin fin.',
         },
       ]}
     />

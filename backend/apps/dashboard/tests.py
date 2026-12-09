@@ -203,7 +203,7 @@ class HorarioEInactivosTests(TestCase):
         # trabajando: sólo el de 7 a 13; inactivos: revista Inactivo + con licencia
         self.assertEqual((datos["resumen"]["trabajando"], datos["resumen"]["inactivos"]), (1, 2))
 
-    def test_etiqueta_de_modalidad_y_subdireccion(self):
+    def test_etiqueta_de_modalidad_y_subdirecciones(self):
         from apps.calendario.models import Evento
         from apps.organizacion.models import TipoUnidad, UnidadOrganizativa
 
@@ -211,15 +211,23 @@ class HorarioEInactivosTests(TestCase):
         self.d["planta"].save()
         direccion = self.d["area"].padre
         sub = UnidadOrganizativa.objects.create(nombre="Subdirección de Redes", tipo=TipoUnidad.SUBDIRECCION, padre=direccion)
-        area_sub = UnidadOrganizativa.objects.create(nombre="Área de Redes", tipo=TipoUnidad.AREA, padre=sub)
+        area_sub = UnidadOrganizativa.objects.create(nombre="Departamento de Redes", tipo=TipoUnidad.DEPARTAMENTO, padre=sub)
         en_sub = crear_empleado(area_sub, self.d["planta"], 9)
+        dg = direccion.padre
+        sub_general = UnidadOrganizativa.objects.create(
+            nombre="Subdirección General", tipo=TipoUnidad.SUBDIRECCION_GENERAL, padre=dg
+        )
+        en_sub_general = crear_empleado(sub_general, self.d["planta"], 10)
         Evento.objects.create(fecha_desde=date(2026, 9, 18), fecha_hasta=date(2026, 9, 18), motivo="vencimiento de certificados")
         Evento.objects.create(fecha_desde=date(2026, 10, 30), fecha_hasta=date(2026, 10, 30), motivo="lejano")
         datos = self.api.get("/api/dashboard/estado/", {"desde": "2026-09-15"}).data
-        fila = next(e for e in datos["empleados"] if e["id"] == en_sub.id)
-        self.assertEqual((fila["direccion_id"], fila["subdireccion_id"], fila["modalidad_etiqueta"]), (direccion.id, sub.id, "PP"))
-        grupo = next(g for g in datos["grupos"] if g["id"] == direccion.id)
-        self.assertEqual(grupo["subdirecciones"], [{"id": sub.id, "nombre": "Subdirección de Redes"}])
+        filas = {e["id"]: e for e in datos["empleados"]}
+        # La subdirección no forma columna: su personal va en la de su dirección
+        self.assertEqual((filas[en_sub.id]["direccion_id"], filas[en_sub.id]["modalidad_etiqueta"]), (direccion.id, "PP"))
+        # La Subdirección General tampoco: su personal va en la de la Dirección General
+        self.assertEqual(filas[en_sub_general.id]["direccion_id"], dg.id)
+        self.assertNotIn(sub.id, [g["id"] for g in datos["grupos"]])
+        self.assertNotIn(sub_general.id, [g["id"] for g in datos["grupos"]])
         # Eventos del día y de los próximos 7 días (en mayúsculas)
         self.assertEqual([e["motivo"] for e in datos["eventos"]], ["VENCIMIENTO DE CERTIFICADOS"])
         self.assertFalse(datos["eventos"][0]["en_curso"])
@@ -228,7 +236,7 @@ class HorarioEInactivosTests(TestCase):
         from apps.organizacion.models import UnidadOrganizativa
 
         infra = UnidadOrganizativa.objects.get(nombre="Dirección de Infraestructura")
-        depto = UnidadOrganizativa.objects.create(nombre="DEPARTAMENTO DE SOPORTE TÉCNICO", tipo="AREA", padre=infra)
+        depto = UnidadOrganizativa.objects.create(nombre="DEPARTAMENTO DE SOPORTE TÉCNICO", tipo="DEPARTAMENTO", padre=infra)
         en_depto = crear_empleado(depto, self.d["planta"], 8)
         directo = crear_empleado(infra, self.d["planta"], 9)
         filas = {e["id"]: e for e in self.api.get("/api/dashboard/estado/", {"desde": "2026-09-15"}).data["empleados"]}

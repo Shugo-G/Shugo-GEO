@@ -78,7 +78,7 @@ Frontend en `frontend/src/`, en capas `core` / `shared` / `modules`:
 - El push lo hace el usuario desde su terminal.
 - Consultar antes de implementar un cambio cuya dirección no esté bien definida.
 - No commitear los PDF de cambios solicitados (`shugogeo-cambios.pdf`, `gestion cambios.pdf`,
-  `gestionv2.pdf`, `gestion cambios3.pdf`).
+  `gestionv2.pdf`, `gestion cambios3.pdf`, `gestion_rev3.pdf`).
 - No tocar `.env`. Nunca subir `backups/`, `*.dump`, `backend/media/` ni la base local: contienen
   datos personales reales (la SQLite local es una copia de producción).
 - Para probar escrituras, usar una copia de la base y servidores temporales (puertos 8001/5174);
@@ -88,11 +88,15 @@ Frontend en `frontend/src/`, en capas `core` / `shared` / `modules`:
 
 ## Decisiones funcionales vigentes
 
-- Estructura: Dirección General › Direcciones › (Subdirecciones) › Áreas. Una instalación nueva
-  solo crea la Dirección General. Las Subdirecciones cuelgan de una Dirección y en el Inicio van
-  dentro de la columna de esa Dirección, abajo, separadas por una línea; en el organigrama van
-  dentro de la tarjeta de su Dirección (apiladas). Cada unidad del organigrama tiene botón "+". La vista por defecto es el árbol: direcciones en las puntas, lo que depende
-  directo de la Dirección General al medio, nombres en dos renglones y sin mostrar el tipo.
+- Estructura: tipos Dirección General › Subdirección General › Dirección › Subdirección ›
+  Departamento › División (cada unidad depende de cualquier nivel superior; "Área" pasó a
+  Departamento). Una instalación nueva solo crea la Dirección General. En el organigrama la
+  Subdirección General va dentro de la tarjeta de la Dirección General y cada Subdirección dentro
+  de la de su Dirección (apiladas). En el Inicio sólo hay columnas para la Dirección General y las
+  Direcciones: el personal de una Subdirección va en la columna de su Dirección y el de la
+  Subdirección General en la de la Dirección General, sin secciones aparte. Cada unidad del
+  organigrama tiene botón "+". La vista por defecto es el árbol: direcciones en las puntas, lo que
+  depende directo de la Dirección General al medio, nombres en dos renglones y sin mostrar el tipo.
 - Artículos de licencia con saldo por año: el año se elige al registrar la licencia; los años no
   vencen.
 - Inicio: tarjetas compactas de tamaño fijo (ícono chico arriba a la izquierda, etiqueta de la
@@ -100,14 +104,24 @@ Frontend en `frontend/src/`, en capas `core` / `shared` / `modules`:
   el nombre completo de la unidad. "Inactivo" = fuera de su horario o situación de revista
   Inactivo; el contador INACTIVOS suma además a los que tienen licencia (TOTAL = TRABAJANDO +
   INACTIVOS). Aviso de eventos del día y de los próximos 7. La semana empieza en domingo.
+  Tarjetas ordenadas por modalidad (orden del catálogo) y apellido. Cargos con "Resaltar" en
+  negrita. Cumpleaños: cinta "¡Feliz cumpleaños!" centrada debajo del estado, con confeti y sin
+  gorro.
+- Artículo con "Se toma el día del cumpleaños" (ART. 36.E): al asignar días (nuevo movimiento o
+  asignación masiva) se registra la licencia ese día del año elegido, aunque no sea hábil. En la
+  asignación masiva, el resto de los artículos tiene "Registrar licencia" (desde, hasta y
+  observaciones iguales para todos).
 - Fracciones: "Cantidad de fracciones" del artículo limita las licencias por bolsa y año
   (bloquea; las anuladas no cuentan).
 - Permisos: rol base + ajuste por módulo y usuario (Sin acceso / Lectura / Lectura y escritura),
   aplicado por `apps/accounts/backends.py`.
 - Servicios: estado del servicio compartido por líneas, internet y tercerizados (filtro con "Todos"); "Se oculta del listado" (Dada
-  de baja). Plan de línea en texto libre. Tercerizados con adjuntos.
-- Eventos (Configuración › Eventos): sólo informativos, en calendario e Inicio; el calendario
-  tiene el interruptor "Mostrar licencias" (compartido con la pestaña "Calendario anual").
+  de baja). Plan de línea en texto libre. Tercerizados con adjuntos, fecha de inicio y un evento
+  "FINALIZACIÓN <NOMBRE>" sincronizado con la fecha de finalización. Internet con descripción.
+- Eventos (Configuración › Eventos): sólo informativos, en calendario e Inicio; se pueden repetir
+  todos los meses o todos los años (sin fin o hasta una fecha). El calendario tiene el interruptor
+  "Mostrar licencias" (compartido con la pestaña "Calendario anual").
+- Todas las listas se ordenan por columna (CrudPage ordena por defecto por el propio campo).
 - Al dar de baja a un agente, sus licencias en curso se cierran y las futuras se anulan.
 - Los adjuntos del acto administrativo del cargo quedan en la ficha aunque cambie el cargo.
 - Se quitaron: Puestos, Categorías de estado, Comisión y las fotos de los agentes.

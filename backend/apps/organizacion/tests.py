@@ -26,20 +26,31 @@ class EstructuraOrganizativaTests(TestCase):
         self.assertEqual(list(UnidadOrganizativa.objects.values_list("nombre", flat=True)), antes)
 
     def test_jerarquia_valida(self):
-        r = self.crear(nombre="Mesa de ayuda", tipo="AREA", padre=self.infra.id)
+        r = self.crear(nombre="Mesa de ayuda", tipo="DEPARTAMENTO", padre=self.infra.id)
         self.assertEqual(r.status_code, 201, r.data)
         self.assertEqual(r.data["ruta"], "Dirección de Infraestructura › Mesa de ayuda")
+
+    def test_niveles_nuevos(self):
+        area = self.d["area"]
+        r = self.crear(nombre="División de despliegue", tipo="DIVISION", padre=area.id)
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertIn("padre", self.crear(nombre="Depto", tipo="DEPARTAMENTO", padre=r.data["id"]).data)
+        sub_general = self.crear(nombre="Subdirección General", tipo="SUBDIRECCION_GENERAL", padre=self.dg.id)
+        self.assertEqual(sub_general.status_code, 201, sub_general.data)
+        r = self.crear(nombre="Dirección nueva", tipo="DIRECCION", padre=sub_general.data["id"])
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertIn("padre", self.crear(nombre="SG2", tipo="SUBDIRECCION_GENERAL", padre=self.infra.id).data)
 
     def test_rechaza_jerarquia_invertida_y_sin_padre(self):
         area = self.d["area"]
         self.assertIn("padre", self.crear(nombre="X", tipo="DIRECCION", padre=area.id).data)
-        self.assertIn("padre", self.crear(nombre="Y", tipo="AREA").data)
+        self.assertIn("padre", self.crear(nombre="Y", tipo="DEPARTAMENTO").data)
         self.assertIn("padre", self.crear(nombre="Z", tipo="DIRECCION_GENERAL", padre=self.dg.id).data)
 
     def test_rechaza_ciclos_y_nombres_repetidos(self):
         r = self.api.patch(f"/api/organizacion/unidades/{self.infra.id}/", {"padre": self.d["area"].id}, format="json")
         self.assertEqual(r.status_code, 400)
-        self.assertIn("nombre", self.crear(nombre="soporte", tipo="AREA", padre=self.infra.id).data)
+        self.assertIn("nombre", self.crear(nombre="soporte", tipo="DEPARTAMENTO", padre=self.infra.id).data)
 
     def test_arbol_cuenta_empleados_directos_y_totales(self):
         crear_empleado(self.dg, self.d["planta"], 1)
@@ -87,7 +98,7 @@ class ActoAdministrativoTests(TestCase):
         self.media.cleanup()
 
     def test_unidad_creada_exige_acto_administrativo(self):
-        datos = {"nombre": "Departamento de Soporte Técnico", "tipo": "AREA", "padre": self.infra.id, "creada": True}
+        datos = {"nombre": "Departamento de Soporte Técnico", "tipo": "DEPARTAMENTO", "padre": self.infra.id, "creada": True}
         r = self.api.post("/api/organizacion/unidades/", datos, format="json")
         self.assertEqual(r.status_code, 400)
         self.assertIn("acto_administrativo", r.data)

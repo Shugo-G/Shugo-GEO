@@ -37,6 +37,10 @@ interface Resultado {
 /** Clave de las filas que son el título de un grupo (apps/reportes/base.py: CLAVE_GRUPO). */
 const CLAVE_GRUPO = '_grupo';
 
+/** Orden de la vista previa: números por valor; texto y fechas ISO como texto (vacíos primero). */
+const compararValores = (a: unknown, b: unknown, tipo: string) =>
+  tipo === 'numero' ? Number(a ?? 0) - Number(b ?? 0) : String(a ?? '').localeCompare(String(b ?? ''), undefined, { numeric: true });
+
 const AGRUPAR_LINEAS = [
   { value: 'proveedor', label: 'Proveedor' },
   { value: 'area', label: 'Área' },
@@ -97,6 +101,8 @@ function CampoFiltro({ filtro, ...control }: { filtro: FiltroReporte; value?: ne
       return <Select allowClear options={AGRUPAR_LINEAS} placeholder="Sin agrupar" {...props} />;
     case 'agrupar_internet':
       return <Select allowClear options={AGRUPAR_INTERNET} placeholder="Sin agrupar" {...props} />;
+    case 'agrupar_tercerizados':
+      return <Select allowClear options={[{ value: 'estado', label: 'Estado' }]} placeholder="Sin agrupar" {...props} />;
     case 'situacion_revista':
       return <Select mode={modo} allowClear options={SITUACIONES} placeholder="Todas" {...props} />;
     default:
@@ -250,6 +256,10 @@ export default function ReportesPage() {
                       title: c.titulo,
                       dataIndex: c.clave,
                       align: c.tipo === 'numero' ? ('right' as const) : undefined,
+                      // Con filas de grupo no se ordena: mezclaría los títulos con los registros.
+                      sorter: resultado.filas.some((f) => f[CLAVE_GRUPO])
+                        ? undefined
+                        : (a: Record<string, unknown>, b: Record<string, unknown>) => compararValores(a[c.clave], b[c.clave], c.tipo),
                       // Las filas de grupo ("Proveedor: CLARO · 12 líneas") ocupan todo el ancho.
                       onCell: (f: Record<string, unknown>) => (f[CLAVE_GRUPO] ? { colSpan: i === 0 ? resultado.columnas.length : 0 } : {}),
                       render: (v: unknown, f: Record<string, unknown>) =>

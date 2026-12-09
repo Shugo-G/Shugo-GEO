@@ -64,18 +64,25 @@ export default function DetalleDiaDrawer({ info, total, ordenArticulos, mostrarL
           {!info.laborable && !info.noLaborable && <Alert type="info" showIcon message="Fin de semana" style={{ marginBottom: 16 }} />}
           {info.eventos.map((e) => (
             <Alert
-              key={e.id}
+              key={`${e.id}-${e.fecha_desde}`}
               type="info"
               showIcon
               style={{ marginBottom: 12, borderColor: `${COLOR_EVENTO}55`, background: `${COLOR_EVENTO}0d` }}
               message={e.motivo}
-              description={e.fecha_desde !== e.fecha_hasta ? `Del ${fmtFecha(e.fecha_desde)} al ${fmtFecha(e.fecha_hasta)}` : undefined}
+              description={
+                [
+                  e.fecha_desde !== e.fecha_hasta ? `Del ${fmtFecha(e.fecha_desde)} al ${fmtFecha(e.fecha_hasta)}` : '',
+                  e.repetir === 'MENSUAL' ? 'Se repite todos los meses' : e.repetir === 'ANUAL' ? 'Se repite todos los años' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || undefined
+              }
               action={
                 <Space size={0}>
                   {puedeEditar && <Button type="text" size="small" icon={<EditOutlined />} onClick={() => onEvento({ evento: e })} />}
                   {puedeEliminar && (
                     <Popconfirm
-                      title="¿Eliminar el evento?"
+                      title={e.repetir ? '¿Eliminar el evento y todas sus repeticiones?' : '¿Eliminar el evento?'}
                       onConfirm={() => eliminar.mutateAsync(e.id).catch((err) => message.error(mensajeError(err)))}
                     >
                       <Button type="text" size="small" danger icon={<DeleteOutlined />} />

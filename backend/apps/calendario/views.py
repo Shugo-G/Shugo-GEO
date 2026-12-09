@@ -1,4 +1,5 @@
 import django_filters
+from django.db.models import Q
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -11,9 +12,9 @@ from apps.novedades.selectors import novedades_en_periodo
 from apps.organizacion.selectors import Arbol
 from apps.personal.selectors import filtrar_empleados
 
-from .models import DiaNoLaborable, Evento, TipoDiaNoLaborable
+from .models import DiaNoLaborable, Evento, RepeticionEvento, TipoDiaNoLaborable
 from .serializers import DiaNoLaborableSerializer, EventoSerializer
-from .services import cargar_feriados_nacionales
+from .services import cargar_feriados_nacionales, ocurrencias_eventos
 
 
 class DiaNoLaborableFilter(django_filters.FilterSet):
@@ -31,7 +32,7 @@ class DiaNoLaborableViewSet(AuditedModelViewSet):
     serializer_class = DiaNoLaborableSerializer
     filterset_class = DiaNoLaborableFilter
     search_fields = ["motivo", "norma"]
-    ordering_fields = ["fecha"]
+    ordering_fields = None  # cualquier campo del listado
 
     @action(detail=False, methods=["get"])
     def tipos(self, request):
@@ -84,14 +85,13 @@ class EventosCalendarioView(APIView):
         no_laborables = DiaNoLaborableSerializer(
             DiaNoLaborable.objects.filter(fecha__range=(desde, hasta)), many=True
         ).data
-        eventos_agenda = EventoSerializer(
-            Evento.objects.filter(fecha_desde__lte=hasta, fecha_hasta__gte=desde), many=True
-        ).data
+        eventos_agenda = ocurrencias_eventos(desde, hasta)
         return Response(
             {
                 "desde": desde,
                 "hasta": hasta,
-                # Eventos agendados (Configuración › Eventos): sólo informativos.
+                # Eventos agendados (Configuración › Eventos): sólo informativos; los que se
+                # repiten vienen una vez por cada ocurrencia del período.
                 "eventos": eventos_agenda,
                 # Agentes vigentes con los filtros aplicados: base para "trabajando X de Y".
                 "total_empleados": empleados.count(),
@@ -102,12 +102,17 @@ class EventosCalendarioView(APIView):
 
 
 class EventoFilter(django_filters.FilterSet):
-    desde = django_filters.DateFilter(field_name="fecha_hasta", lookup_expr="gte")
+    # Los que se repiten siguen vigentes después de su primera fecha (hasta `repetir_hasta`).
+    desde = django_filters.DateFilter(method="filtrar_desde")
     hasta = django_filters.DateFilter(field_name="fecha_desde", lookup_expr="lte")
 
     class Meta:
         model = Evento
         fields = ["desde", "hasta"]
+
+    def filtrar_desde(self, queryset, name, value):
+        repetido = ~Q(repetir=RepeticionEvento.NO) & (Q(repetir_hasta__isnull=True) | Q(repetir_hasta__gte=value))
+        return queryset.filter(Q(fecha_hasta__gte=value) | repetido)
 
 
 class EventoViewSet(AuditedModelViewSet):
@@ -115,4 +120,4 @@ class EventoViewSet(AuditedModelViewSet):
     serializer_class = EventoSerializer
     filterset_class = EventoFilter
     search_fields = ["motivo"]
-    ordering_fields = ["fecha_desde", "fecha_hasta", "motivo"]
+    ordering_fields = None  # cualquier campo del listado

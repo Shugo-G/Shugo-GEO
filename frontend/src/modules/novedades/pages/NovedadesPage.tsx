@@ -65,7 +65,7 @@ export default function NovedadesPage() {
         </>
       ),
     },
-    { title: 'Artículo', dataIndex: 'tipo_nombre', render: (t, n) => <Badge color={n.color} text={n.anio_saldo ? `${t} · ${n.anio_saldo}` : t} /> },
+    { title: 'Artículo', dataIndex: 'tipo_nombre', key: 'tipo__nombre', sorter: true, render: (t, n) => <Badge color={n.color} text={n.anio_saldo ? `${t} · ${n.anio_saldo}` : t} /> },
     { title: 'Desde', dataIndex: 'fecha_desde', key: 'fecha_desde', sorter: true, defaultSortOrder: 'descend', render: fmtFecha, width: 110 },
     {
       title: 'Hasta',
@@ -77,10 +77,12 @@ export default function NovedadesPage() {
     },
     { title: 'Estado', key: 'estado', width: 150, render: (_, n) => <EstadoNovedadTag novedad={n} /> },
     { title: 'Días', dataIndex: 'dias', key: 'dias', sorter: true, width: 80, align: 'right', render: (v) => v ?? '—' },
-    { title: 'Motivo', dataIndex: 'motivo', ellipsis: true, responsive: ['lg'] },
+    { title: 'Motivo', dataIndex: 'motivo', key: 'motivo', sorter: true, ellipsis: true, responsive: ['lg'] },
     {
       title: 'Doc.',
       dataIndex: 'documentos_cantidad',
+      key: 'cantidad_documentos',
+      sorter: true,
       width: 90,
       align: 'center',
       render: (c, n) =>

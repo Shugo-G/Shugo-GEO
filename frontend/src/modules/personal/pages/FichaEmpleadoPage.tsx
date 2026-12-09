@@ -98,15 +98,28 @@ export default function FichaEmpleadoPage() {
   const anios = Array.from({ length: 6 }, (_, i) => dayjs().year() + 1 - i);
 
   const columnasNovedades: TableColumnsType<Novedad> = [
-    { title: 'Artículo', dataIndex: 'tipo_nombre', render: (t, n) => <Badge color={n.color} text={n.anio_saldo ? `${t} · ${n.anio_saldo}` : t} /> },
-    { title: 'Desde', dataIndex: 'fecha_desde', render: fmtFecha, width: 110 },
-    { title: 'Hasta', dataIndex: 'fecha_hasta', width: 110, render: (v) => (v ? fmtFecha(v) : '—') },
-    { title: 'Estado', key: 'estado', width: 150, render: (_, n) => <EstadoNovedadTag novedad={n} /> },
-    { title: 'Días', dataIndex: 'dias', width: 70, align: 'right', render: (v) => v ?? '—' },
-    { title: 'Motivo', dataIndex: 'motivo', ellipsis: true },
+    {
+      title: 'Artículo',
+      dataIndex: 'tipo_nombre',
+      sorter: (a, b) => a.tipo_nombre.localeCompare(b.tipo_nombre) || (a.anio_saldo ?? 0) - (b.anio_saldo ?? 0),
+      render: (t, n) => <Badge color={n.color} text={n.anio_saldo ? `${t} · ${n.anio_saldo}` : t} />,
+    },
+    { title: 'Desde', dataIndex: 'fecha_desde', sorter: (a, b) => a.fecha_desde.localeCompare(b.fecha_desde), render: fmtFecha, width: 110 },
+    {
+      title: 'Hasta',
+      dataIndex: 'fecha_hasta',
+      width: 110,
+      // Las abiertas (sin fecha) van al final.
+      sorter: (a, b) => (a.fecha_hasta ?? '9999-12-31').localeCompare(b.fecha_hasta ?? '9999-12-31'),
+      render: (v) => (v ? fmtFecha(v) : '—'),
+    },
+    { title: 'Estado', key: 'estado', width: 150, sorter: (a, b) => a.estado_display.localeCompare(b.estado_display), render: (_, n) => <EstadoNovedadTag novedad={n} /> },
+    { title: 'Días', dataIndex: 'dias', width: 70, align: 'right', sorter: (a, b) => (a.dias ?? 0) - (b.dias ?? 0), render: (v) => v ?? '—' },
+    { title: 'Motivo', dataIndex: 'motivo', ellipsis: true, sorter: (a, b) => (a.motivo ?? '').localeCompare(b.motivo ?? '') },
     {
       title: 'Doc.',
       dataIndex: 'documentos_cantidad',
+      sorter: (a, b) => a.documentos_cantidad - b.documentos_cantidad,
       width: 70,
       align: 'center',
       render: (c, n) =>
@@ -134,24 +147,27 @@ export default function FichaEmpleadoPage() {
   ];
 
   const columnasMovimientos: TableColumnsType<MovimientoSaldo> = [
-    { title: 'Fecha', dataIndex: 'fecha', render: fmtFecha, width: 110 },
-    { title: 'Artículo', dataIndex: 'tipo_novedad_nombre' },
+    { title: 'Fecha', dataIndex: 'fecha', sorter: (a, b) => a.fecha.localeCompare(b.fecha), render: fmtFecha, width: 110 },
+    { title: 'Artículo', dataIndex: 'tipo_novedad_nombre', sorter: (a, b) => (a.tipo_novedad_nombre ?? '').localeCompare(b.tipo_novedad_nombre ?? '') },
     {
       title: 'Concepto',
       dataIndex: 'concepto',
+      sorter: (a, b) => a.concepto_display.localeCompare(b.concepto_display),
       render: (c, m) => <Tag color={CONCEPTOS.find((x) => x.value === c)?.color}>{m.concepto_display}</Tag>,
     },
-    { title: 'Año', dataIndex: 'anio', width: 70 },
+    { title: 'Año', dataIndex: 'anio', width: 70, sorter: (a, b) => a.anio - b.anio },
     {
       title: 'Días',
       dataIndex: 'dias',
       width: 70,
       align: 'right',
+      sorter: (a, b) => a.dias - b.dias,
       render: (d: number) => <Typography.Text type={d < 0 ? 'danger' : 'success'}>{d > 0 ? `+${d}` : d}</Typography.Text>,
     },
     {
       title: 'Detalle',
       dataIndex: 'motivo',
+      sorter: (a, b) => (a.motivo ?? '').localeCompare(b.motivo ?? ''),
       render: (m, mov) => (
         <>
           {m}
@@ -380,11 +396,11 @@ export default function FichaEmpleadoPage() {
                       pagination={false}
                       dataSource={resumen_historial}
                       columns={[
-                        { title: 'Artículo', dataIndex: 'tipo', render: (t, r) => <Badge color={r.color} text={t} /> },
-                        { title: `Registros ${dayjs().year()}`, dataIndex: 'cantidad_anio', align: 'right' },
-                        { title: `Días ${dayjs().year()}`, dataIndex: 'dias_anio', align: 'right' },
-                        { title: 'Registros totales', dataIndex: 'cantidad', align: 'right' },
-                        { title: 'Días totales', dataIndex: 'dias', align: 'right' },
+                        { title: 'Artículo', dataIndex: 'tipo', sorter: (a, b) => a.tipo.localeCompare(b.tipo), render: (t, r) => <Badge color={r.color} text={t} /> },
+                        { title: `Registros ${dayjs().year()}`, dataIndex: 'cantidad_anio', align: 'right', sorter: (a, b) => a.cantidad_anio - b.cantidad_anio },
+                        { title: `Días ${dayjs().year()}`, dataIndex: 'dias_anio', align: 'right', sorter: (a, b) => a.dias_anio - b.dias_anio },
+                        { title: 'Registros totales', dataIndex: 'cantidad', align: 'right', sorter: (a, b) => a.cantidad - b.cantidad },
+                        { title: 'Días totales', dataIndex: 'dias', align: 'right', sorter: (a, b) => a.dias - b.dias },
                       ]}
                     />
                   ) : (

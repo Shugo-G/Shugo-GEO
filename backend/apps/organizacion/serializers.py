@@ -113,6 +113,7 @@ class DocumentoUnidadSerializer(serializers.ModelSerializer):
 class CargoSerializer(CatalogoSerializer):
     class Meta(CatalogoSerializer.Meta):
         model = Cargo
+        fields = CatalogoSerializer.Meta.fields + ["resaltar"]
 
 
 class AdicionalSerializer(CatalogoSerializer):

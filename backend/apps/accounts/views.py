@@ -36,7 +36,7 @@ class UserViewSet(viewsets.ModelViewSet):
     serializer_class = UserSerializer
     search_fields = ["username", "first_name", "last_name", "email"]
     filterset_fields = ["is_active", "groups"]
-    ordering_fields = ["username", "last_name", "last_login"]
+    ordering_fields = None  # cualquier campo del listado
 
     def perform_update(self, serializer):
         if serializer.instance == self.request.user and serializer.validated_data.get("is_active") is False:

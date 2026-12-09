@@ -24,9 +24,11 @@ class TipoUnidad(models.TextChoices):
     """
 
     DIRECCION_GENERAL = "DIRECCION_GENERAL", "Dirección General"
+    SUBDIRECCION_GENERAL = "SUBDIRECCION_GENERAL", "Subdirección General"
     DIRECCION = "DIRECCION", "Dirección"
     SUBDIRECCION = "SUBDIRECCION", "Subdirección"
-    AREA = "AREA", "Área"
+    DEPARTAMENTO = "DEPARTAMENTO", "Departamento"
+    DIVISION = "DIVISION", "División"
 
     @classmethod
     def nivel(cls, tipo: str) -> int:
@@ -35,7 +37,8 @@ class TipoUnidad(models.TextChoices):
 
 class UnidadOrganizativa(CatalogoBase):
     """
-    Nodo de la estructura organizativa (Dirección General › Dirección › Área).
+    Nodo de la estructura organizativa (Dirección General › Subdirección General ›
+    Dirección › Subdirección › Departamento › División).
     Los empleados se asignan a cualquier unidad, de cualquier nivel.
     """
 
@@ -103,6 +106,9 @@ class DocumentoUnidad(models.Model):
 class Cargo(CatalogoBase):
     """Cargo del agente (Director, Jefe de Departamento...). Se asigna con su acto administrativo."""
 
+    resaltar = models.BooleanField(
+        "resaltar", default=False, help_text="Muestra el cargo en negrita en las tarjetas del Inicio."
+    )
     history = HistoricalRecords()
 
     class Meta(CatalogoBase.Meta):

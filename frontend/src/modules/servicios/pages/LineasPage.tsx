@@ -53,6 +53,7 @@ export default function LineasPage() {
           tipo: 'select',
           componente: <CatalogoSelect recurso={tiposSimApi} placeholder="Físico, virtual..." allowClear />,
           renderTabla: (_, f) => f.tipo_sim_nombre ?? '—',
+          orden: 'tipo_sim__nombre',
         },
         {
           nombre: 'plan',

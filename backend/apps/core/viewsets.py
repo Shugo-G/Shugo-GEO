@@ -29,4 +29,5 @@ class CatalogoViewSet(AuditedModelViewSet):
 
     search_fields = ["nombre", "descripcion"]
     filterset_fields = ["activo"]
-    ordering_fields = ["orden", "nombre"]
+    # None = se puede ordenar por cualquier campo del serializer (columnas de las listas).
+    ordering_fields = None

@@ -509,9 +509,9 @@ class ServiciosInternet(Reporte):
             Columna("proveedor", "Proveedor", 14),
             Columna("estado", "Estado", 12),
             Columna("numero_cliente", "N.º de cliente", 13),
+            Columna("numero_fsan", "N.º de FSAN", 16),
             Columna("velocidad", "Velocidad", 11),
             Columna("ip_publica", "IP pública", 14),
-            Columna("coordenadas", "Coordenadas", 18),
         ]
 
     def filas(self, params):
@@ -525,12 +525,59 @@ class ServiciosInternet(Reporte):
                 "proveedor": s.proveedor.nombre,
                 "estado": s.estado.nombre if s.estado_id else "",
                 "numero_cliente": s.numero_cliente,
+                "numero_fsan": s.numero_fsan,
                 "velocidad": s.velocidad,
                 "ip_publica": s.ip_publica,
-                "coordenadas": s.coordenadas,
             }
             for s in qs.order_by("sitio")
         ]
         clave = params.get("agrupar_internet")
         etiqueta = {"proveedor": "Proveedor", "estado": "Estado"}.get(clave, "")
         return agrupar(filas, clave if etiqueta else None, etiqueta, ("sitio", "sitios"))
+
+
+@registrar
+class Tercerizados(Reporte):
+    clave = "tercerizados"
+    titulo = "Servicios tercerizados"
+    descripcion = (
+        "Listado de servicios tercerizados con expediente, orden de compra y vigencia, agrupable por estado. "
+        "Los dados de baja sólo se incluyen si se elige ese estado."
+    )
+    grupo = "Servicios"
+    permisos = ("servicios.view_tercerizado",)
+    filtros = [Filtro("agrupar_tercerizados", multiple=False), Filtro("estado_servicio")]
+
+    def columnas(self, params):
+        return [
+            Columna("nombre", "Nombre", 22),
+            Columna("detalle", "Detalle", 34),
+            Columna("expediente", "Expediente", 14),
+            Columna("orden_compra", "Orden de compra", 14),
+            Columna("fecha_inicio", "Inicio", 11, "fecha"),
+            Columna("fecha_finalizacion", "Finalización", 11, "fecha"),
+            Columna("estado", "Estado", 12),
+        ]
+
+    def filas(self, params):
+        from apps.servicios.models import Tercerizado
+
+        qs = Tercerizado.objects.select_related("estado")
+        if estados := ids(params.get("estado_servicio")):
+            qs = qs.filter(estado_id__in=estados)
+        else:
+            qs = qs.exclude(estado__oculta=True)
+        filas = [
+            {
+                "nombre": t.nombre,
+                "detalle": t.detalle,
+                "expediente": t.expediente,
+                "orden_compra": t.orden_compra,
+                "fecha_inicio": t.fecha_inicio,
+                "fecha_finalizacion": t.fecha_finalizacion,
+                "estado": t.estado.nombre if t.estado_id else "",
+            }
+            for t in qs.order_by("nombre")
+        ]
+        clave = params.get("agrupar_tercerizados")
+        return agrupar(filas, "estado" if clave == "estado" else None, "Estado", ("servicio", "servicios"))

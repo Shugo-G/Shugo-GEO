@@ -294,3 +294,84 @@ class SaldoPorAnioTests(TestCase):
         )
         self.assertEqual(r.status_code, 201, r.data)
         self.assertEqual((r.data["saldo_por_anio"], r.data["saldo_anual"]), (False, True))
+
+
+class LicenciaAlAsignarTests(TestCase):
+    """Día del cumpleaños (ART. 36.E) y "Registrar licencia" en la asignación masiva."""
+
+    def setUp(self):
+        from apps.novedades.models import TipoNovedad
+
+        self.d = datos_base()
+        self.api = cliente()
+        self.cumple = TipoNovedad.objects.create(
+            nombre="ART. 36.E - DÍA DE CUMPLEAÑOS", descuenta_saldo=True, saldo_por_anio=True, dia_cumpleanios=True
+        )
+        # Cumple un sábado en 2026 (se registra igual ese día) y otro nacido un 29/2.
+        self.sabado = crear_empleado(self.d["area"], self.d["planta"], 1, fecha_nacimiento=date(1990, 9, 19))
+        self.bisiesto = crear_empleado(self.d["area"], self.d["planta"], 2, fecha_nacimiento=date(1992, 2, 29))
+        self.sin_fecha = crear_empleado(self.d["area"], self.d["planta"], 3)
+
+    def test_asignacion_masiva_registra_el_cumpleanios(self):
+        r = self.api.post(
+            "/api/vacaciones/movimientos/asignacion-masiva/",
+            {"tipo_novedad": self.cumple.id, "anio": 2026, "dias": 1},
+            format="json",
+        )
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(r.data["creados"], 3)
+        self.assertEqual(r.data["licencias"]["registradas"], 2)
+        self.assertEqual([n["empleado"] for n in r.data["licencias"]["no_registradas"]], [self.sin_fecha.nombre_completo])
+        licencias = {n.empleado_id: n for n in Novedad.objects.filter(tipo=self.cumple)}
+        self.assertEqual((licencias[self.sabado.id].fecha_desde, licencias[self.sabado.id].dias), (date(2026, 9, 19), 1))
+        self.assertEqual(licencias[self.bisiesto.id].fecha_desde, date(2026, 2, 28))
+        self.assertEqual(licencias[self.sabado.id].anio_saldo, 2026)
+        # Repetir no duplica: los ya asignados se omiten
+        r = self.api.post(
+            "/api/vacaciones/movimientos/asignacion-masiva/",
+            {"tipo_novedad": self.cumple.id, "anio": 2026, "dias": 1},
+            format="json",
+        )
+        self.assertEqual((r.data["creados"], r.data["licencias"]["registradas"]), (0, 0))
+
+    def test_nuevo_movimiento_registra_el_cumpleanios(self):
+        r = self.api.post(
+            "/api/vacaciones/movimientos/",
+            {
+                "empleado": self.sabado.id,
+                "tipo_novedad": self.cumple.id,
+                "concepto": "ASIGNACION",
+                "anio": 2027,
+                "dias": 1,
+                "fecha": "2026-12-01",
+            },
+            format="json",
+        )
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertEqual(r.data["licencias"]["registradas"], 1)
+        self.assertTrue(Novedad.objects.filter(empleado=self.sabado, tipo=self.cumple, fecha_desde=date(2027, 9, 19)).exists())
+
+    def test_asignacion_masiva_con_registrar_licencia(self):
+        vacaciones = self.d["vacaciones"]
+        datos = {
+            "tipo_novedad": vacaciones.id,
+            "anio": 2026,
+            "dias": 10,
+            "empleados": [self.sabado.id, self.bisiesto.id],
+            "registrar_licencia": True,
+        }
+        r = self.api.post("/api/vacaciones/movimientos/asignacion-masiva/", datos, format="json")
+        self.assertIn("fecha_desde", r.data)
+        datos.update(fecha_desde="2026-12-14", fecha_hasta="2026-12-18", observaciones="Receso")
+        r = self.api.post("/api/vacaciones/movimientos/asignacion-masiva/", datos, format="json")
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(r.data["licencias"], {"registradas": 2, "no_registradas": []})
+        licencia = Novedad.objects.get(empleado=self.sabado, tipo=vacaciones)
+        self.assertEqual((licencia.dias, licencia.observaciones), (5, "Receso"))
+        # Sin "Registrar licencia" no se registra nada
+        r = self.api.post(
+            "/api/vacaciones/movimientos/asignacion-masiva/",
+            {"tipo_novedad": vacaciones.id, "anio": 2027, "dias": 10, "empleados": [self.sin_fecha.id]},
+            format="json",
+        )
+        self.assertNotIn("licencias", r.data)

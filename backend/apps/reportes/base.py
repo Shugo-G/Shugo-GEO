@@ -27,6 +27,7 @@ FILTROS_DISPONIBLES = {
     "estado_servicio": "Estado",
     "agrupar_lineas": "Agrupar por",
     "agrupar_internet": "Agrupar por",
+    "agrupar_tercerizados": "Agrupar por",
 }
 
 # Clave de las filas que son el título de un grupo (se dibujan a lo ancho, en negrita).

@@ -126,3 +126,53 @@ class ServiciosTests(TestCase):
             self.assertEqual(d.status_code, 201, d.data)
             self.assertEqual(self.api.get(f"/api/servicios/tercerizados/{r.data['id']}/").data["documentos_count"], 1)
             self.assertEqual(self.api.delete(f"/api/servicios/tercerizados/{r.data['id']}/").status_code, 204)
+
+
+class FinalizacionTercerizadoTests(TestCase):
+    """La fecha de finalización de un tercerizado se agenda como evento del calendario."""
+
+    def setUp(self):
+        datos_base()
+        seeds.cargar()
+        self.api = cliente()
+        self.activa = EstadoLinea.objects.get(nombre="Activa")
+
+    def test_evento_sincronizado(self):
+        from apps.calendario.models import Evento
+
+        url = "/api/servicios/tercerizados/"
+        r = self.api.post(
+            url,
+            {"nombre": "Bluegin", "fecha_inicio": "2026-11-01", "fecha_finalizacion": "2027-10-31", "estado": self.activa.id},
+            format="json",
+        )
+        self.assertEqual(r.status_code, 201, r.data)
+        evento = Evento.objects.get()
+        self.assertEqual((evento.motivo, str(evento.fecha_desde), str(evento.fecha_hasta)), ("FINALIZACIÓN BLUEGIN", "2027-10-31", "2027-10-31"))
+        # Cambian el nombre y la fecha: se actualiza el mismo evento
+        self.api.patch(f"{url}{r.data['id']}/", {"nombre": "BlueGin SA", "fecha_finalizacion": "2027-12-31"}, format="json")
+        evento = Evento.objects.get()
+        self.assertEqual((evento.motivo, str(evento.fecha_desde)), ("FINALIZACIÓN BLUEGIN SA", "2027-12-31"))
+        # Sin fecha: se borra el evento; al volver a ponerla, se crea de nuevo
+        self.api.patch(f"{url}{r.data['id']}/", {"fecha_finalizacion": None}, format="json")
+        self.assertFalse(Evento.objects.exists())
+        self.api.patch(f"{url}{r.data['id']}/", {"fecha_finalizacion": "2028-01-31"}, format="json")
+        self.assertEqual(Evento.objects.count(), 1)
+        # Fin anterior al inicio: error
+        r2 = self.api.patch(f"{url}{r.data['id']}/", {"fecha_finalizacion": "2026-01-01"}, format="json")
+        self.assertIn("fecha_finalizacion", r2.data)
+        # Al eliminar el tercerizado se borra su evento
+        self.api.delete(f"{url}{r.data['id']}/")
+        self.assertFalse(Evento.objects.exists())
+
+    def test_evento_borrado_a_mano_se_recrea_al_guardar(self):
+        from apps.calendario.models import Evento
+
+        r = self.api.post(
+            "/api/servicios/tercerizados/",
+            {"nombre": "Starlink", "fecha_finalizacion": "2027-07-28", "estado": self.activa.id},
+            format="json",
+        )
+        Evento.objects.all().delete()
+        self.api.patch(f"/api/servicios/tercerizados/{r.data['id']}/", {"detalle": "x"}, format="json")
+        self.assertEqual(Evento.objects.get().motivo, "FINALIZACIÓN STARLINK")

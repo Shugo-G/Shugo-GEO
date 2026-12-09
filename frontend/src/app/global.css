@@ -313,17 +313,6 @@ body {
   line-height: 18px;
 }
 /* Subdirección: sección dentro de la columna de su dirección, separada por una línea. */
-.columna-subdireccion {
-  border-top: 2px solid #dde3ea;
-}
-.columna-subdireccion-titulo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 14px 0;
-  font-size: 13px;
-}
 /* Silueta de persona coloreada según el estado (reemplaza a las fotos). */
 .icono-persona {
   display: inline-flex;
@@ -364,6 +353,11 @@ body {
 }
 .tarjeta-agente-cargo {
   color: rgba(0, 0, 0, 0.65);
+}
+/* Cargo con "Resaltar" marcado en Configuración › Cargos */
+.tarjeta-agente-cargo.resaltado {
+  font-weight: 700;
+  color: rgba(0, 0, 0, 0.85);
 }
 .tarjeta-agente-unidad-completa {
   display: -webkit-box;
@@ -678,19 +672,6 @@ body {
     transform: translateY(260px) rotate(540deg);
   }
 }
-.con-gorro {
-  position: relative;
-  display: inline-block;
-}
-.gorro {
-  position: absolute;
-  width: 24px;
-  height: 29px;
-  top: -12px;
-  right: -6px;
-  transform: rotate(22deg);
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2));
-}
 @media (prefers-reduced-motion: reduce) {
   .confeti i {
     animation: none;
@@ -699,10 +680,21 @@ body {
 }
 
 
-/* Cinta "¡Feliz cumpleaños!" en la fila superior, entre el ícono y la modalidad */
+/* Cinta "¡Feliz cumpleaños!" debajo del estado, centrada */
+/* En la tarjeta de cumpleaños se compacta el espacio para que la cinta entre debajo del estado. */
+.tarjeta-agente.tarjeta-cumple {
+  gap: 0;
+  padding-bottom: 2px;
+}
+.tarjeta-cumple .tarjeta-agente-cabecera {
+  margin-bottom: 0;
+}
+.tarjeta-cumple .tarjeta-agente-estado {
+  margin-top: 2px;
+}
 .liston-cumple {
-  flex: 1;
-  min-width: 0;
+  margin-top: 2px;
+  max-width: 100%;
   display: flex;
   justify-content: center;
   pointer-events: none;
@@ -712,20 +704,14 @@ body {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  padding: 1px 6px;
+  padding: 0 8px;
+  line-height: 15px;
   border-radius: 8px;
   background: linear-gradient(90deg, #fa8c16, #eb2f96);
   color: #fff;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-}
-/* Gorrito proporcionado al ícono chico de la tarjeta */
-.tarjeta-agente .gorro {
-  width: 14px;
-  height: 17px;
-  top: -8px;
-  right: -5px;
 }
 .tarjeta-agente-novedad {
   display: flex;
@@ -1092,4 +1078,13 @@ body {
   margin-left: -2.5px;
   border-radius: 50%;
   background: #722ed1;
+}
+
+/* Asignación masiva: opciones extra de "Registrar licencia" */
+.opciones-registrar-licencia {
+  padding: 12px 14px 0;
+  margin-bottom: 16px;
+  border: 1px solid #e6ebf1;
+  border-radius: 8px;
+  background: #f8fafc;
 }

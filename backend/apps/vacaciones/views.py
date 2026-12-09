@@ -1,4 +1,5 @@
 import django_filters
+from django.db import transaction
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -12,7 +13,13 @@ from apps.personal.selectors import filtrar_empleados
 
 from .models import ConceptoMovimiento, MovimientoSaldo
 from .serializers import AsignacionMasivaSerializer, MovimientoSaldoSerializer
-from .services import asignar_dias_masivo, bolsas_de_saldo, guardar_preferencia, saldos_por_empleado
+from .services import (
+    asignar_dias_masivo,
+    bolsas_de_saldo,
+    guardar_preferencia,
+    registrar_licencias,
+    saldos_por_empleado,
+)
 
 
 class MovimientoSaldoFilter(django_filters.FilterSet):
@@ -33,7 +40,28 @@ class MovimientoSaldoViewSet(AuditedModelViewSet):
     serializer_class = MovimientoSaldoSerializer
     filterset_class = MovimientoSaldoFilter
     search_fields = ["empleado__apellido", "empleado__nombre", "empleado__legajo", "motivo"]
-    ordering_fields = ["fecha", "anio", "dias"]
+    ordering_fields = ["fecha", "empleado__apellido", "tipo_novedad__nombre", "concepto", "anio", "dias", "motivo"]
+
+    def create(self, request, *args, **kwargs):
+        """
+        Al asignar días de un artículo del día de cumpleaños, se registra además la
+        licencia en el cumpleaños del agente (resultado en `licencias`).
+        """
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            self.perform_create(serializer)
+            movimiento = serializer.instance
+            datos = dict(serializer.data)
+            if movimiento.concepto == ConceptoMovimiento.ASIGNACION and movimiento.tipo_novedad.dia_cumpleanios:
+                datos["licencias"] = registrar_licencias(
+                    empleados=[movimiento.empleado],
+                    tipo=movimiento.tipo_novedad,
+                    anio=movimiento.anio,
+                    usuario=request.user,
+                    motivo=movimiento.motivo,
+                )
+        return Response(datos, status=201)
 
     @action(detail=False, methods=["get"])
     def conceptos(self, request):
@@ -54,16 +82,30 @@ class MovimientoSaldoViewSet(AuditedModelViewSet):
         if datos.get("modalidad"):
             empleados = empleados.filter(modalidad_id__in=datos["modalidad"])
 
-        creados, omitidos = asignar_dias_masivo(
-            empleados=list(empleados),
-            tipo=datos["tipo_novedad"],
-            anio=datos["anio"],
-            dias=datos["dias"],
-            motivo=datos.get("motivo") or "",
-            usuario=request.user,
-            omitir_existentes=datos["omitir_existentes"],
-        )
-        return Response({"creados": creados, "omitidos": omitidos})
+        tipo = datos["tipo_novedad"]
+        with transaction.atomic():
+            asignados, omitidos = asignar_dias_masivo(
+                empleados=list(empleados),
+                tipo=tipo,
+                anio=datos["anio"],
+                dias=datos["dias"],
+                motivo=datos.get("motivo") or "",
+                usuario=request.user,
+                omitir_existentes=datos["omitir_existentes"],
+            )
+            respuesta = {"creados": len(asignados), "omitidos": omitidos}
+            if tipo.dia_cumpleanios or datos["registrar_licencia"]:
+                respuesta["licencias"] = registrar_licencias(
+                    empleados=asignados,
+                    tipo=tipo,
+                    anio=datos["anio"],
+                    usuario=request.user,
+                    desde=datos.get("fecha_desde"),
+                    hasta=datos.get("fecha_hasta"),
+                    motivo=datos.get("motivo") or "",
+                    observaciones=datos.get("observaciones") or "",
+                )
+        return Response(respuesta)
 
 
 class PreferenciaSaldoView(APIView):

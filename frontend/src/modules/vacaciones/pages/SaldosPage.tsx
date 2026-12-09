@@ -18,7 +18,7 @@ import { EmpleadoSelect, ModalidadSelect, TipoNovedadSelect, UnidadSelect } from
 import { COLOR_ACTIVO } from '@/app/theme';
 import AsignacionMasivaModal from '@/shared/components/AsignacionMasivaModal';
 
-const FILTROS = ['q', 'unidad', 'modalidad', 'empleado', 'tipo', 'vista', 'concepto', 'anio', 'page', 'todas'] as const;
+const FILTROS = ['q', 'unidad', 'modalidad', 'empleado', 'tipo', 'vista', 'concepto', 'anio', 'page', 'todas', 'ordering'] as const;
 
 export default function SaldosPage() {
   const { filtros, setFiltros, limpiar, lista } = useFiltrosUrl(FILTROS);
@@ -42,6 +42,7 @@ export default function SaldosPage() {
       tipo_novedad: filtros.tipo,
       concepto: filtros.concepto,
       anio: filtros.anio,
+      ordering: filtros.ordering,
       page: filtros.page,
     },
     vista === 'movimientos',
@@ -73,12 +74,12 @@ export default function SaldosPage() {
         </>
       ),
     },
-    ...(mostrarBolsa ? [{ title: 'Bolsa de días', key: 'bolsa', render: (_: unknown, r: Saldo) => nombreBolsa(r), responsive: ['lg' as const] }] : []),
+    ...(mostrarBolsa ? [{ title: 'Bolsa de días', key: 'bolsa', sorter: (a: Saldo, b: Saldo) => nombreBolsa(a).localeCompare(nombreBolsa(b)), render: (_: unknown, r: Saldo) => nombreBolsa(r), responsive: ['lg' as const] }] : []),
     { title: 'Asignados', dataIndex: 'asignados', align: 'right', sorter: (a, b) => a.asignados - b.asignados },
-    { title: 'Compensados', dataIndex: 'compensados', align: 'right', responsive: ['md'] },
-    { title: 'Ajustes', dataIndex: 'ajustes', align: 'right', responsive: ['lg'] },
+    { title: 'Compensados', dataIndex: 'compensados', align: 'right', sorter: (a, b) => a.compensados - b.compensados, responsive: ['md'] },
+    { title: 'Ajustes', dataIndex: 'ajustes', align: 'right', sorter: (a, b) => a.ajustes - b.ajustes, responsive: ['lg'] },
     { title: 'Utilizados', dataIndex: 'usados', align: 'right', sorter: (a, b) => a.usados - b.usados },
-    { title: 'Programados', dataIndex: 'programados', align: 'right', responsive: ['md'] },
+    { title: 'Programados', dataIndex: 'programados', align: 'right', sorter: (a, b) => a.programados - b.programados, responsive: ['md'] },
     {
       title: 'Disponibles',
       dataIndex: 'disponible',
@@ -93,15 +94,17 @@ export default function SaldosPage() {
   ];
 
   const columnasMov: TableColumnsType<MovimientoSaldo> = [
-    { title: 'Fecha', dataIndex: 'fecha', render: fmtFecha, width: 110 },
-    { title: 'Empleado', dataIndex: 'empleado_nombre', render: (t, m) => <Link to={`/personal/${m.empleado}`}>{t}</Link> },
-    { title: 'Artículo', dataIndex: 'tipo_novedad_nombre', responsive: ['lg'] },
-    { title: 'Concepto', dataIndex: 'concepto', render: (c, m) => <Tag color={CONCEPTOS.find((x) => x.value === c)?.color}>{m.concepto_display}</Tag> },
-    { title: 'Año', dataIndex: 'anio', width: 70 },
-    { title: 'Días', dataIndex: 'dias', width: 70, align: 'right', render: (d: number) => (d > 0 ? `+${d}` : d) },
+    { title: 'Fecha', dataIndex: 'fecha', key: 'fecha', sorter: true, render: fmtFecha, width: 110 },
+    { title: 'Empleado', dataIndex: 'empleado_nombre', key: 'empleado__apellido', sorter: true, render: (t, m) => <Link to={`/personal/${m.empleado}`}>{t}</Link> },
+    { title: 'Artículo', dataIndex: 'tipo_novedad_nombre', key: 'tipo_novedad__nombre', sorter: true, responsive: ['lg'] },
+    { title: 'Concepto', dataIndex: 'concepto', key: 'concepto', sorter: true, render: (c, m) => <Tag color={CONCEPTOS.find((x) => x.value === c)?.color}>{m.concepto_display}</Tag> },
+    { title: 'Año', dataIndex: 'anio', key: 'anio', sorter: true, width: 70 },
+    { title: 'Días', dataIndex: 'dias', key: 'dias', sorter: true, width: 70, align: 'right', render: (d: number) => (d > 0 ? `+${d}` : d) },
     {
       title: 'Detalle',
       dataIndex: 'motivo',
+      key: 'motivo',
+      sorter: true,
       ellipsis: true,
       render: (m, mov) => (
         <>
@@ -222,12 +225,12 @@ export default function SaldosPage() {
                         pagination={false}
                         dataSource={r.desglose}
                         columns={[
-                          { title: 'Detalle por tipo', dataIndex: 'tipo' },
-                          { title: 'Asignados', dataIndex: 'asignados', align: 'right' },
-                          { title: 'Compensados', dataIndex: 'compensados', align: 'right' },
-                          { title: 'Ajustes', dataIndex: 'ajustes', align: 'right' },
-                          { title: 'Utilizados', dataIndex: 'usados', align: 'right' },
-                          { title: 'Programados', dataIndex: 'programados', align: 'right' },
+                          { title: 'Detalle por tipo', dataIndex: 'tipo', sorter: (a, b) => a.tipo.localeCompare(b.tipo) },
+                          { title: 'Asignados', dataIndex: 'asignados', align: 'right', sorter: (a, b) => a.asignados - b.asignados },
+                          { title: 'Compensados', dataIndex: 'compensados', align: 'right', sorter: (a, b) => a.compensados - b.compensados },
+                          { title: 'Ajustes', dataIndex: 'ajustes', align: 'right', sorter: (a, b) => a.ajustes - b.ajustes },
+                          { title: 'Utilizados', dataIndex: 'usados', align: 'right', sorter: (a, b) => a.usados - b.usados },
+                          { title: 'Programados', dataIndex: 'programados', align: 'right', sorter: (a, b) => a.programados - b.programados },
                         ]}
                       />
                     ),
@@ -249,7 +252,11 @@ export default function SaldosPage() {
                   loading={cargandoMov}
                   scroll={{ x: 800 }}
                   pagination={{ current: Number(filtros.page ?? 1), pageSize: 25, total: movimientos?.count, showSizeChanger: false }}
-                  onChange={(p) => setFiltros({ page: p.current && p.current > 1 ? String(p.current) : undefined })}
+                  onChange={(p, _f, sorter) => {
+                    const s = Array.isArray(sorter) ? sorter[0] : sorter;
+                    const orden = s?.order ? `${s.order === 'descend' ? '-' : ''}${s.columnKey}` : undefined;
+                    setFiltros({ page: p.current && p.current > 1 ? String(p.current) : undefined, ordering: orden });
+                  }}
                 />
               ),
             },

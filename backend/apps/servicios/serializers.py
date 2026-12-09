@@ -73,6 +73,7 @@ class ServicioInternetSerializer(serializers.ModelSerializer):
             "estado",
             "estado_nombre",
             "coordenadas",
+            "descripcion",
         ]
         extra_kwargs = {"estado": {"required": True, "allow_null": False}}
 
@@ -89,6 +90,7 @@ class TercerizadoSerializer(serializers.ModelSerializer):
             "detalle",
             "expediente",
             "orden_compra",
+            "fecha_inicio",
             "fecha_finalizacion",
             "estado",
             "estado_nombre",
@@ -98,6 +100,13 @@ class TercerizadoSerializer(serializers.ModelSerializer):
 
     def get_documentos_count(self, obj):
         return obj.documentos.count()
+
+    def validate(self, attrs):
+        inicio = attrs.get("fecha_inicio", getattr(self.instance, "fecha_inicio", None))
+        fin = attrs.get("fecha_finalizacion", getattr(self.instance, "fecha_finalizacion", None))
+        if inicio and fin and fin < inicio:
+            raise serializers.ValidationError({"fecha_finalizacion": "No puede ser anterior a la fecha de inicio."})
+        return attrs
 
 
 class DocumentoTercerizadoSerializer(serializers.ModelSerializer):

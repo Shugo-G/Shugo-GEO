@@ -6,6 +6,7 @@ from apps.core.archivos import descargar_adjunto
 from apps.core.viewsets import AuditedModelViewSet, CatalogoViewSet
 
 from .models import DocumentoTercerizado, EstadoLinea, LineaMovil, Proveedor, ServicioInternet, Tercerizado, TipoSim
+from .services import eliminar_evento_finalizacion, sincronizar_evento_finalizacion
 from .serializers import (
     DocumentoTercerizadoSerializer,
     EstadoLineaSerializer,
@@ -51,7 +52,7 @@ class LineaMovilViewSet(_OcultaDadasDeBaja, AuditedModelViewSet):
     serializer_class = LineaMovilSerializer
     filterset_fields = ["proveedor", "estado", "tipo_sim", "plan"]
     search_fields = ["numero", "numero_sim", "plan", "responsable", "area", "secretaria", "descripcion"]
-    ordering_fields = ["numero", "plan", "responsable", "area", "secretaria", "proveedor__nombre", "estado__nombre"]
+    ordering_fields = None  # cualquier campo del listado
 
     @action(detail=False, methods=["get"])
     def planes(self, request):
@@ -64,8 +65,8 @@ class ServicioInternetViewSet(_OcultaDadasDeBaja, AuditedModelViewSet):
     queryset = ServicioInternet.objects.select_related("proveedor", "estado")
     serializer_class = ServicioInternetSerializer
     filterset_fields = ["proveedor", "estado"]
-    search_fields = ["sitio", "direccion", "numero_cliente", "numero_fsan", "ip_publica"]
-    ordering_fields = ["sitio", "direccion", "proveedor__nombre", "estado__nombre", "velocidad"]
+    search_fields = ["sitio", "direccion", "numero_cliente", "numero_fsan", "ip_publica", "descripcion"]
+    ordering_fields = None  # cualquier campo del listado
 
 
 class TercerizadoViewSet(_OcultaDadasDeBaja, AuditedModelViewSet):
@@ -73,10 +74,19 @@ class TercerizadoViewSet(_OcultaDadasDeBaja, AuditedModelViewSet):
     serializer_class = TercerizadoSerializer
     filterset_fields = ["estado"]
     search_fields = ["nombre", "detalle", "expediente", "orden_compra"]
-    ordering_fields = ["nombre", "expediente", "orden_compra", "fecha_finalizacion", "estado__nombre"]
+    ordering_fields = None  # cualquier campo del listado
+
+    def perform_create(self, serializer):
+        super().perform_create(serializer)
+        sincronizar_evento_finalizacion(serializer.instance)
+
+    def perform_update(self, serializer):
+        super().perform_update(serializer)
+        sincronizar_evento_finalizacion(serializer.instance)
 
     def perform_destroy(self, instance):
         archivos = [d.archivo for d in instance.documentos.all()]
+        eliminar_evento_finalizacion(instance)
         super().perform_destroy(instance)
         for archivo in archivos:
             archivo.delete(save=False)

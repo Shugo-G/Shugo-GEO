@@ -29,6 +29,19 @@ const sumar = (saldos: Saldo[]): Totales => ({
 
 const valores = (f: Fila): Totales => (f.clase === 'bolsa' ? f.saldo : f.valores);
 
+/** Ordena las bolsas por columna; la fila TOTAL queda siempre al final. */
+const ordenar =
+  (valor: (f: Fila) => number | string) =>
+  (a: Fila, b: Fila, orden?: 'ascend' | 'descend' | null): number => {
+    if (a.clase !== b.clase) {
+      const fin = a.clase === 'total' ? 1 : -1;
+      return orden === 'descend' ? -fin : fin; // antd invierte el resultado al ordenar descendente
+    }
+    const x = valor(a);
+    const y = valor(b);
+    return typeof x === 'string' ? x.localeCompare(String(y)) : x - Number(y);
+  };
+
 function Disponible({ valor, fuerte }: { valor: number; fuerte?: boolean }) {
   return (
     <Typography.Text strong style={{ color: valor < 0 ? '#f5222d' : valor > 0 ? COLOR_ACTIVO : undefined, fontSize: fuerte ? 16 : undefined }}>
@@ -90,6 +103,7 @@ export default function SaldosEmpleado({ empleadoId, saldos, onCompensar }: Prop
     {
       title: 'Licencia',
       key: 'licencia',
+      sorter: ordenar((f) => (f.clase === 'bolsa' ? (f.saldo.anio ? `${f.saldo.tipo} · ${f.saldo.anio}` : f.saldo.tipo) : '')),
       render: (_, f) =>
         f.clase === 'bolsa' ? (
           <>
@@ -106,14 +120,15 @@ export default function SaldosEmpleado({ empleadoId, saldos, onCompensar }: Prop
           <Typography.Text strong>{f.titulo}</Typography.Text>
         ),
     },
-    { title: <Tooltip title="Acreditados">Acred.</Tooltip>, key: 'acreditados', align: 'right', width: 62, render: (_, f) => valores(f).acreditados },
-    { title: <Tooltip title="Utilizados">Usados</Tooltip>, key: 'usados', align: 'right', width: 64, render: (_, f) => valores(f).usados },
-    { title: <Tooltip title="Programados (licencias futuras ya registradas)">Prog.</Tooltip>, key: 'programados', align: 'right', width: 54, render: (_, f) => valores(f).programados },
+    { title: <Tooltip title="Acreditados">Acred.</Tooltip>, key: 'acreditados', align: 'right', width: 62, sorter: ordenar((f) => valores(f).acreditados), render: (_, f) => valores(f).acreditados },
+    { title: <Tooltip title="Utilizados">Usados</Tooltip>, key: 'usados', align: 'right', width: 64, sorter: ordenar((f) => valores(f).usados), render: (_, f) => valores(f).usados },
+    { title: <Tooltip title="Programados (licencias futuras ya registradas)">Prog.</Tooltip>, key: 'programados', align: 'right', width: 54, sorter: ordenar((f) => valores(f).programados), render: (_, f) => valores(f).programados },
     {
       title: <Tooltip title="Disponibles">Disp.</Tooltip>,
       width: 58,
       key: 'disponible',
       align: 'right',
+      sorter: ordenar((f) => valores(f).disponible),
       render: (_, f) => <Disponible valor={valores(f).disponible} fuerte={f.clase === 'total'} />,
     },
   ];
@@ -165,10 +180,10 @@ export default function SaldosEmpleado({ empleadoId, saldos, onCompensar }: Prop
                       style={{ marginTop: 6 }}
                       dataSource={f.saldo.desglose}
                       columns={[
-                        { title: 'Por tipo', dataIndex: 'tipo' },
-                        { title: 'Acreditados', dataIndex: 'acreditados', align: 'right' },
-                        { title: 'Utilizados', dataIndex: 'usados', align: 'right' },
-                        { title: 'Programados', dataIndex: 'programados', align: 'right' },
+                        { title: 'Por tipo', dataIndex: 'tipo', sorter: (a, b) => a.tipo.localeCompare(b.tipo) },
+                        { title: 'Acreditados', dataIndex: 'acreditados', align: 'right', sorter: (a, b) => a.acreditados - b.acreditados },
+                        { title: 'Utilizados', dataIndex: 'usados', align: 'right', sorter: (a, b) => a.usados - b.usados },
+                        { title: 'Programados', dataIndex: 'programados', align: 'right', sorter: (a, b) => a.programados - b.programados },
                       ]}
                     />
                   )}

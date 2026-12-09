@@ -33,3 +33,51 @@ class MotivoEnMayusculasTests(TestCase):
         )
         self.assertEqual(r.status_code, 201, r.data)
         self.assertEqual(r.data["motivo"], "ASUETO ADMINISTRATIVO (DÍA 24)")
+
+
+class RepeticionEventosTests(TestCase):
+    def test_ocurrencias_mensuales_anuales_y_con_limite(self):
+        from datetime import date
+
+        from .models import Evento
+        from .services import ocurrencias_eventos
+
+        Evento.objects.create(fecha_desde=date(2026, 1, 31), fecha_hasta=date(2026, 1, 31), motivo="cierre", repetir="MENSUAL")
+        Evento.objects.create(fecha_desde=date(2020, 12, 24), fecha_hasta=date(2020, 12, 26), motivo="fiestas", repetir="ANUAL")
+        Evento.objects.create(
+            fecha_desde=date(2026, 1, 10), fecha_hasta=date(2026, 1, 10), motivo="hasta marzo",
+            repetir="MENSUAL", repetir_hasta=date(2026, 3, 31),
+        )
+        Evento.objects.create(fecha_desde=date(2026, 2, 5), fecha_hasta=date(2026, 2, 5), motivo="único")
+
+        febrero = [(e["motivo"], e["fecha_desde"]) for e in ocurrencias_eventos(date(2026, 2, 1), date(2026, 2, 28))]
+        self.assertEqual(
+            febrero,
+            [("ÚNICO", date(2026, 2, 5)), ("HASTA MARZO", date(2026, 2, 10)), ("CIERRE", date(2026, 2, 28))],
+        )
+        # Anual: un evento de varios días que cruza el período
+        diciembre = ocurrencias_eventos(date(2027, 12, 25), date(2027, 12, 31))
+        self.assertIn(("FIESTAS", date(2027, 12, 24), date(2027, 12, 26)), [(e["motivo"], e["fecha_desde"], e["fecha_hasta"]) for e in diciembre])
+        # El límite corta la repetición
+        self.assertNotIn("HASTA MARZO", [e["motivo"] for e in ocurrencias_eventos(date(2026, 4, 1), date(2026, 4, 30))])
+
+    def test_api_valida_repetir_hasta(self):
+        from apps.core.testing import cliente, datos_base
+
+        datos_base()
+        api = cliente()
+        r = api.post(
+            "/api/calendario/agenda/",
+            {"fecha_desde": "2026-05-10", "fecha_hasta": "2026-05-10", "motivo": "x", "repetir": "ANUAL", "repetir_hasta": "2026-01-01"},
+            format="json",
+        )
+        self.assertIn("repetir_hasta", r.data)
+        r = api.post(
+            "/api/calendario/agenda/",
+            {"fecha_desde": "2026-05-10", "fecha_hasta": "2026-05-10", "motivo": "x", "repetir": "ANUAL"},
+            format="json",
+        )
+        self.assertEqual((r.status_code, r.data["repetir_display"]), (201, "Todos los años"))
+        # En Configuración › Eventos sigue apareciendo al filtrar por fechas posteriores
+        ids = [e["id"] for e in api.get("/api/calendario/agenda/", {"desde": "2030-01-01"}).data["results"]]
+        self.assertIn(r.data["id"], ids)

@@ -35,6 +35,7 @@ export default function UsoTipoModal({ tipo, onClose }: { tipo: TipoNovedad | nu
   const columnaEmpleado = {
     title: 'Empleado',
     dataIndex: 'empleado',
+    sorter: (a: UsoPorEmpleado, b: UsoPorEmpleado) => a.empleado.localeCompare(b.empleado),
     render: (t: string, r: UsoPorEmpleado) => (
       <Link to={`/personal/${r.empleado_id}`} onClick={onClose}>
         {t}
@@ -78,8 +79,8 @@ export default function UsoTipoModal({ tipo, onClose }: { tipo: TipoNovedad | nu
               dataSource={data.movimientos}
               columns={[
                 columnaEmpleado,
-                { title: 'Movimientos', dataIndex: 'cantidad', align: 'right' },
-                { title: 'Días', dataIndex: 'dias', align: 'right' },
+                { title: 'Movimientos', dataIndex: 'cantidad', align: 'right', sorter: (a, b) => a.cantidad - b.cantidad },
+                { title: 'Días', dataIndex: 'dias', align: 'right', sorter: (a, b) => a.dias - b.dias },
               ]}
             />
           </>
@@ -103,9 +104,10 @@ export default function UsoTipoModal({ tipo, onClose }: { tipo: TipoNovedad | nu
                   title: 'Licencias',
                   dataIndex: 'cantidad',
                   align: 'right',
+                  sorter: (a: UsoPorEmpleado, b: UsoPorEmpleado) => a.cantidad - b.cantidad,
                   render: (c: number, r: UsoPorEmpleado) => (r.anuladas ? `${c} (${r.anuladas} anuladas)` : c),
                 },
-                { title: 'Días', dataIndex: 'dias', align: 'right' },
+                { title: 'Días', dataIndex: 'dias', align: 'right', sorter: (a, b) => a.dias - b.dias },
               ]}
             />
           </>

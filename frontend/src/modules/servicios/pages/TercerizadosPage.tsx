@@ -89,11 +89,13 @@ export default function TercerizadosPage() {
           { nombre: 'detalle', etiqueta: 'Detalle', tipo: 'textarea', enTabla: true, renderTabla: (v) => (v as string) || '—' },
           { nombre: 'expediente', etiqueta: 'Expediente', tipo: 'texto', orden: 'expediente', ayuda: 'Por ejemplo: E-5812-2026.' },
           { nombre: 'orden_compra', etiqueta: 'Orden de compra', tipo: 'texto', orden: 'orden_compra', ayuda: 'Por ejemplo: 337-2026.' },
+          { nombre: 'fecha_inicio', etiqueta: 'Fecha de inicio', tipo: 'fecha', orden: 'fecha_inicio' },
           {
             nombre: 'fecha_finalizacion',
             etiqueta: 'Fecha de finalización',
             tipo: 'fecha',
             orden: 'fecha_finalizacion',
+            ayuda: 'Se agenda en el calendario como "FINALIZACIÓN" + el nombre del servicio.',
             renderTabla: (_, f) => <Finalizacion fecha={f.fecha_finalizacion} activa={f.estado_nombre?.toLowerCase() === 'activa'} />,
           },
           {

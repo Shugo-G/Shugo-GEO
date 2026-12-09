@@ -84,6 +84,7 @@ class ServicioInternet(TimeStampedModel):
     numero_fsan = models.CharField("número de FSAN", max_length=60, blank=True)
     velocidad = models.CharField("velocidad de internet", max_length=60, blank=True, help_text="Por ejemplo: 300 Mbps.")
     ip_publica = models.CharField("IP pública", max_length=100, blank=True)
+    descripcion = models.TextField("descripción", blank=True)
     estado = models.ForeignKey(
         EstadoLinea, verbose_name="estado", on_delete=models.PROTECT, null=True, related_name="servicios_internet"
     )
@@ -109,7 +110,18 @@ class Tercerizado(TimeStampedModel):
     detalle = models.TextField("detalle", blank=True)
     expediente = models.CharField("expediente", max_length=60, blank=True)
     orden_compra = models.CharField("orden de compra", max_length=60, blank=True)
+    fecha_inicio = models.DateField("fecha de inicio", null=True, blank=True)
     fecha_finalizacion = models.DateField("fecha de finalización", null=True, blank=True)
+    # Evento "FINALIZACIÓN <NOMBRE>" del calendario, sincronizado con la fecha de finalización.
+    evento_finalizacion = models.OneToOneField(
+        "calendario.Evento",
+        verbose_name="evento de finalización",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="tercerizado",
+    )
     estado = models.ForeignKey(
         EstadoLinea, verbose_name="estado", on_delete=models.PROTECT, null=True, related_name="tercerizados"
     )

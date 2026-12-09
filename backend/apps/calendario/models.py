@@ -46,15 +46,28 @@ class DiaNoLaborable(TimeStampedModel):
         super().save(*args, **kwargs)
 
 
+class RepeticionEvento(models.TextChoices):
+    NO = "", "No se repite"
+    MENSUAL = "MENSUAL", "Todos los meses"
+    ANUAL = "ANUAL", "Todos los años"
+
+
 class Evento(TimeStampedModel):
     """
     Evento agendado (vencimientos, reuniones...). Sólo informativo: se ve en el
     calendario y en el aviso del Inicio; no afecta el cómputo de días hábiles.
+    Puede repetirse por mes o por año (sin fin o hasta `repetir_hasta`).
     """
 
     fecha_desde = models.DateField("desde")
     fecha_hasta = models.DateField("hasta")
     motivo = models.CharField("motivo", max_length=255)
+    repetir = models.CharField(
+        "repetir", max_length=10, choices=RepeticionEvento.choices, default=RepeticionEvento.NO, blank=True
+    )
+    repetir_hasta = models.DateField(
+        "repetir hasta", null=True, blank=True, help_text="Vacío = se repite sin fin."
+    )
 
     history = HistoricalRecords()
 

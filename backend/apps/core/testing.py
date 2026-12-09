@@ -26,7 +26,7 @@ def datos_base():
     return {
         "area": UnidadOrganizativa.objects.create(
             nombre="Soporte",
-            tipo=TipoUnidad.AREA,
+            tipo=TipoUnidad.DEPARTAMENTO,
             padre=UnidadOrganizativa.objects.get(nombre="Dirección de Infraestructura"),
         ),
         "planta": ModalidadContratacion.objects.get(nombre="Planta permanente"),

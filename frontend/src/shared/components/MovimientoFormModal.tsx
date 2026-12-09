@@ -1,10 +1,17 @@
 import { useEffect } from 'react';
-import { App, Col, DatePicker, Form, Input, InputNumber, Modal, Row, Select } from 'antd';
+import { Alert, App, Col, DatePicker, Form, Input, InputNumber, Modal, Row, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { erroresDeCampos, mensajeError } from '@/core/api/client';
 import { FORMATO_FECHA, aApi, deApi } from '@/core/utils/format';
 import { tiposNovedadApi } from '@/shared/api/catalogos';
-import { CONCEPTOS, movimientosApi, type ConceptoMovimiento, type MovimientoSaldo } from '@/shared/api/saldos';
+import {
+  CONCEPTOS,
+  movimientosApi,
+  type ConceptoMovimiento,
+  type MovimientoSaldo,
+  type ResultadoLicencias,
+} from '@/shared/api/saldos';
+import { avisarLicencias } from './avisarLicencias';
 import { EmpleadoSelect, TipoNovedadSelect } from './Selects';
 
 interface Props {
@@ -32,12 +39,17 @@ interface Valores {
  */
 export default function MovimientoFormModal({ open, onClose, movimiento, empleadoId, conceptoInicial = 'ASIGNACION' }: Props) {
   const [form] = Form.useForm<Valores>();
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const guardar = movimientosApi.useGuardar();
   const concepto = Form.useWatch('concepto', form);
   const tipoId = Form.useWatch('tipo_novedad', form);
   const { data: tipos = [] } = tiposNovedadApi.useTodos({ activo: true });
   const tipoSel = tipos.find((t) => t.id === tipoId);
+
+  // El día del cumpleaños es uno solo: se propone 1 día.
+  useEffect(() => {
+    if (tipoSel?.dia_cumpleanios && !form.getFieldValue('dias')) form.setFieldValue('dias', 1);
+  }, [tipoSel, form]);
 
   useEffect(() => {
     if (!open) return;
@@ -56,7 +68,7 @@ export default function MovimientoFormModal({ open, onClose, movimiento, emplead
   const onGuardar = async () => {
     const v = await form.validateFields();
     try {
-      await guardar.mutateAsync({
+      const r = await guardar.mutateAsync({
         id: movimiento?.id,
         empleado: v.empleado,
         tipo_novedad: v.tipo_novedad,
@@ -67,7 +79,9 @@ export default function MovimientoFormModal({ open, onClose, movimiento, emplead
         fecha_trabajada: aApi(v.fecha_trabajada) ?? null,
         motivo: v.motivo ?? '',
       });
-      message.success('Movimiento guardado');
+      const licencias = (r as MovimientoSaldo & { licencias?: ResultadoLicencias }).licencias;
+      if (licencias) avisarLicencias({ message, modal }, licencias, 'Movimiento guardado.');
+      else message.success('Movimiento guardado');
       onClose();
     } catch (e) {
       const campos = erroresDeCampos(e);
@@ -134,6 +148,14 @@ export default function MovimientoFormModal({ open, onClose, movimiento, emplead
           >
             <DatePicker format={FORMATO_FECHA} style={{ width: '100%' }} />
           </Form.Item>
+        )}
+        {!movimiento && concepto === 'ASIGNACION' && tipoSel?.dia_cumpleanios && (
+          <Alert
+            type="success"
+            showIcon
+            style={{ marginBottom: 16 }}
+            message="Se registra la licencia automáticamente el día del cumpleaños del agente en el año elegido."
+          />
         )}
         <Form.Item name="motivo" label="Motivo / detalle" rules={[{ required: concepto === 'AJUSTE', message: 'Los ajustes requieren motivo' }]}>
           <Input.TextArea rows={2} maxLength={255} />

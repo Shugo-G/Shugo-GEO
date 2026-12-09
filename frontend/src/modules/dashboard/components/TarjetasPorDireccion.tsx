@@ -4,7 +4,7 @@ import { ClockCircleOutlined } from '@ant-design/icons';
 import { fmtFechaCorta } from '@/core/utils/format';
 import { COLOR_ACTIVO, COLOR_INACTIVO } from '@/app/theme';
 import IconoPersona from '@/shared/components/IconoPersona';
-import { ConGorro, Confeti, ListonCumple } from './Cumpleanios';
+import { Confeti, ListonCumple } from './Cumpleanios';
 import { esInactivo, estaTrabajando, type EstadoPersonal, type FilaEstado } from '../api';
 
 interface Props {
@@ -23,19 +23,12 @@ function colorEstado(fila: FilaEstado): string {
   return novedadPrincipal(fila)?.color ?? (esInactivo(fila) ? COLOR_INACTIVO : COLOR_ACTIVO);
 }
 
-/**
- * Orden de las tarjetas: primero los activos, después los inactivos (fuera de
- * horario) y por último el resto agrupado por artículo de licencia, en el orden
- * configurado; dentro de cada grupo, alfabético.
- */
-function ordenarAgentes(filas: FilaEstado[], ordenArticulos: number[]): FilaEstado[] {
-  const posicion = (fila: FilaEstado) => {
-    const n = novedadPrincipal(fila);
-    if (!n) return esInactivo(fila) ? -1 : -2;
-    const i = ordenArticulos.indexOf(n.tipo_id);
-    return i === -1 ? ordenArticulos.length : i;
-  };
-  return [...filas].sort((a, b) => posicion(a) - posicion(b) || a.nombre.localeCompare(b.nombre));
+/** Orden de las tarjetas: por modalidad (en el orden del catálogo) y, dentro de cada una, alfabético. */
+function ordenarAgentes(filas: FilaEstado[]): FilaEstado[] {
+  return [...filas].sort(
+    (a, b) =>
+      a.modalidad_orden - b.modalidad_orden || a.modalidad.localeCompare(b.modalidad) || a.nombre.localeCompare(b.nombre),
+  );
 }
 
 /**
@@ -61,8 +54,7 @@ function TarjetaAgente({ fila }: { fila: FilaEstado }) {
     >
       {fila.cumpleanios && <Confeti />}
       <div className="tarjeta-agente-cabecera">
-        {fila.cumpleanios ? <ConGorro>{icono}</ConGorro> : icono}
-        {fila.cumpleanios && <ListonCumple />}
+        {icono}
         {fila.modalidad_etiqueta ? (
           <Tooltip title={fila.modalidad}>
             <span className="tarjeta-agente-modalidad">{fila.modalidad_etiqueta}</span>
@@ -81,7 +73,7 @@ function TarjetaAgente({ fila }: { fila: FilaEstado }) {
         <div className="tarjeta-agente-detalle">
           {fila.cargo ? (
             <>
-              <span className="tarjeta-agente-cargo">{fila.cargo}</span>
+              <span className={`tarjeta-agente-cargo ${fila.cargo_resaltado ? 'resaltado' : ''}`}>{fila.cargo}</span>
               <span className="tarjeta-agente-unidad">{fila.unidad_corta}</span>
             </>
           ) : (
@@ -126,6 +118,7 @@ function TarjetaAgente({ fila }: { fila: FilaEstado }) {
           <Badge color={COLOR_ACTIVO} text="Activo" />
         )}
       </div>
+      {fila.cumpleanios && <ListonCumple />}
     </div>
   );
 }
@@ -142,38 +135,11 @@ function centrarDireccionGeneral<T extends { tipo: string }>(grupos: T[]): T[] {
   return [...direcciones.slice(0, mitad), ...generales, ...direcciones.slice(mitad)];
 }
 
-/** Grilla de tarjetas de un grupo de agentes. */
-function Tarjetas({ filas, ordenArticulos }: { filas: FilaEstado[]; ordenArticulos: number[] }) {
-  return (
-    <div className="columna-direccion-tarjetas">
-      {filas.length ? (
-        ordenarAgentes(filas, ordenArticulos).map((f) => <TarjetaAgente key={f.id} fila={f} />)
-      ) : (
-        <Typography.Text type="secondary" style={{ padding: '0 2px' }}>
-          Sin agentes
-        </Typography.Text>
-      )}
-    </div>
-  );
-}
-
-/** Conteo "trabajando / total" de un grupo de agentes. */
-function Conteo({ filas, tooltip }: { filas: FilaEstado[]; tooltip: string }) {
-  return (
-    <Tooltip title={tooltip}>
-      <span className="columna-direccion-conteo">
-        <span style={{ color: COLOR_ACTIVO, fontWeight: 600 }}>{filas.filter(estaTrabajando).length}</span> / {filas.length}
-      </span>
-    </Tooltip>
-  );
-}
-
 /**
- * Vista del Inicio: una columna por dirección y una tarjeta por agente. Las
- * subdirecciones van dentro de la columna de su dirección, debajo, separadas por una línea.
+ * Vista del Inicio: una columna por dirección (y la Dirección General) con una tarjeta
+ * por agente. El personal de las subdirecciones va en la columna de su dirección, como el resto.
  */
 export default function TarjetasPorDireccion({ datos, filas, ocultarVacias }: Props) {
-  const ordenArticulos = datos.resumen.por_tipo.map((t) => t.id);
   const porGrupo = new Map<number | null, FilaEstado[]>();
   filas.forEach((f) => porGrupo.set(f.direccion_id, [...(porGrupo.get(f.direccion_id) ?? []), f]));
 
@@ -184,37 +150,34 @@ export default function TarjetasPorDireccion({ datos, filas, ocultarVacias }: Pr
   if (!filas.length) return <Empty description="Sin empleados para los filtros seleccionados" />;
 
   const columnas = [
-    ...grupos.map((g) => ({ clave: String(g.id), titulo: g.nombre, filas: porGrupo.get(g.id) ?? [], subdirecciones: g.subdirecciones })),
-    ...(sinGrupo.length ? [{ clave: 'sin', titulo: 'Sin dirección', filas: sinGrupo, subdirecciones: [] }] : []),
+    ...grupos.map((g) => ({ clave: String(g.id), titulo: g.nombre, filas: porGrupo.get(g.id) ?? [] })),
+    ...(sinGrupo.length ? [{ clave: 'sin', titulo: 'Sin dirección', filas: sinGrupo }] : []),
   ];
   const tooltip = datos.es_hoy ? 'Trabajando ahora / total' : datos.es_un_dia ? 'Sin licencias / total' : 'Sin ausencias en el período / total';
 
   return (
     <div className="columnas-direccion" style={{ gridTemplateColumns: `repeat(${columnas.length}, minmax(260px, 1fr))` }}>
-      {columnas.map((c) => {
-        const propias = c.filas.filter((f) => !c.subdirecciones.some((s) => s.id === f.subdireccion_id));
-        const secciones = c.subdirecciones
-          .map((s) => ({ ...s, filas: c.filas.filter((f) => f.subdireccion_id === s.id) }))
-          .filter((s) => !ocultarVacias || s.filas.length);
-        return (
-          <section key={c.clave} className="columna-direccion">
-            <header>
-              <Typography.Text strong>{c.titulo}</Typography.Text>
-              <Conteo filas={c.filas} tooltip={tooltip} />
-            </header>
-            {(propias.length > 0 || !secciones.length) && <Tarjetas filas={propias} ordenArticulos={ordenArticulos} />}
-            {secciones.map((s) => (
-              <div key={s.id} className="columna-subdireccion">
-                <div className="columna-subdireccion-titulo">
-                  <Typography.Text strong>{s.nombre}</Typography.Text>
-                  <Conteo filas={s.filas} tooltip={tooltip} />
-                </div>
-                <Tarjetas filas={s.filas} ordenArticulos={ordenArticulos} />
-              </div>
-            ))}
-          </section>
-        );
-      })}
+      {columnas.map((c) => (
+        <section key={c.clave} className="columna-direccion">
+          <header>
+            <Typography.Text strong>{c.titulo}</Typography.Text>
+            <Tooltip title={tooltip}>
+              <span className="columna-direccion-conteo">
+                <span style={{ color: COLOR_ACTIVO, fontWeight: 600 }}>{c.filas.filter(estaTrabajando).length}</span> / {c.filas.length}
+              </span>
+            </Tooltip>
+          </header>
+          <div className="columna-direccion-tarjetas">
+            {c.filas.length ? (
+              ordenarAgentes(c.filas).map((f) => <TarjetaAgente key={f.id} fila={f} />)
+            ) : (
+              <Typography.Text type="secondary" style={{ padding: '0 2px' }}>
+                Sin agentes
+              </Typography.Text>
+            )}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

@@ -18,11 +18,13 @@ export interface EventoNovedad {
 }
 
 /** Evento agendado (Configuración › Eventos): sólo informativo. */
+/** Ocurrencia de un evento agendado en el período (los repetidos vienen una vez por ocurrencia, con el mismo id). */
 export interface EventoAgenda {
   id: number;
   fecha_desde: string;
   fecha_hasta: string;
   motivo: string;
+  repetir: '' | 'MENSUAL' | 'ANUAL';
 }
 
 /** Color de los eventos agendados en el calendario. */

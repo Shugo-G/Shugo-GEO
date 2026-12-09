@@ -20,7 +20,7 @@ class EmpleadoViewSet(AuditedModelViewSet):
     serializer_class = EmpleadoSerializer
     filterset_class = EmpleadoFilter
     search_fields = ["apellido", "nombre", "dni", "legajo", "email"]
-    ordering_fields = ["apellido", "legajo", "fecha_ingreso", "unidad__nombre", "modalidad__nombre"]
+    ordering_fields = ["apellido", "legajo", "dni", "fecha_ingreso", "unidad__nombre", "cargo__nombre", "modalidad__nombre", "situacion_revista"]
 
     def perform_destroy(self, instance):
         archivos = [d.archivo for d in instance.documentos.all()]

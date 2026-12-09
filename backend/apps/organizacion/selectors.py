@@ -10,6 +10,9 @@ from .models import TipoUnidad, UnidadOrganizativa
 
 SEPARADOR = " › "
 
+# Columnas de la vista por dirección del Inicio.
+TIPOS_AGRUPADORES = (TipoUnidad.DIRECCION_GENERAL, TipoUnidad.DIRECCION)
+
 
 class Arbol:
     """Estructura organizativa cargada en memoria con utilidades de recorrido."""
@@ -53,30 +56,28 @@ class Arbol:
             pendientes.extend(h.id for h in self.hijos.get(actual, []))
         return resultado
 
-    def agrupador(self, unidad_id: int, tipo: str = TipoUnidad.DIRECCION) -> UnidadOrganizativa | None:
+    def agrupador(self, unidad_id: int, tipos=TIPOS_AGRUPADORES) -> UnidadOrganizativa | None:
         """
-        Unidad de nivel `tipo` a la que pertenece (ella misma o un ancestro).
-        Si depende directamente de un nivel superior, devuelve ese nivel
-        (p. ej. personal de la Dirección General al agrupar por Dirección).
+        Unidad de alguno de los `tipos` a la que pertenece (ella misma o el
+        ancestro más cercano). Con los tipos por defecto, el personal de una
+        Subdirección General o de una unidad directa de la Dirección General se
+        agrupa en la Dirección General.
         """
-        camino = self.ancestros(unidad_id)
-        nivel = TipoUnidad.nivel(tipo)
-        candidatos = [u for u in camino if TipoUnidad.nivel(u.tipo) <= nivel]
+        candidatos = [u for u in self.ancestros(unidad_id) if u.tipo in tipos]
         return candidatos[-1] if candidatos else None
 
-    def agrupadores(self, tipo: str = TipoUnidad.DIRECCION) -> list[UnidadOrganizativa]:
+    def agrupadores(self, tipos=TIPOS_AGRUPADORES) -> list[UnidadOrganizativa]:
         """
-        Unidades por las que se agrupa el personal (orden del árbol): cada raíz
-        y sus dependientes hasta el nivel `tipo`. Con los niveles actuales:
-        Dirección General, Dirección de Desarrollo, Dirección de Infraestructura.
+        Unidades activas por las que se agrupa el personal, en el orden del
+        árbol. Con los tipos por defecto: la Dirección General y las Direcciones.
         """
-        nivel = TipoUnidad.nivel(tipo)
         resultado = []
 
         def recorrer(unidad):
-            if not unidad.activo or TipoUnidad.nivel(unidad.tipo) > nivel:
+            if not unidad.activo:
                 return
-            resultado.append(unidad)
+            if unidad.tipo in tipos:
+                resultado.append(unidad)
             for hija in self.hijos.get(unidad.id, []):
                 recorrer(hija)
 

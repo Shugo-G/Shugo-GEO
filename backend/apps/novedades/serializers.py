@@ -28,6 +28,7 @@ class TipoNovedadSerializer(CatalogoSerializer):
             "mostrar_saldo",
             "cantidad_fracciones",
             "requiere_documentacion",
+            "dia_cumpleanios",
             "permite_sin_fecha_fin",
         ]
 

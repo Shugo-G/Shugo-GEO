@@ -48,15 +48,18 @@ function DocumentosUnidad({ unidadId }: { unidadId: number }) {
 }
 
 const nivel = (tipo: TipoUnidad) => TIPOS_UNIDAD.findIndex((t) => t.value === tipo);
-/**
- * Tipo sugerido al agregar una unidad dependiente. Debajo de una Dirección se sugiere Área
- * (lo más común); la Subdirección se elige en "Tipo" y en el Inicio se ve dentro de la columna de su Dirección.
- */
-const siguienteTipo = (tipo: TipoUnidad): TipoUnidad | undefined =>
-  tipo === 'DIRECCION' ? 'AREA' : TIPOS_UNIDAD[nivel(tipo) + 1]?.value;
+/** Tipo sugerido al agregar una unidad dependiente (lo más común); las subdirecciones se eligen en "Tipo". */
+const SUGERIDO: Partial<Record<TipoUnidad, TipoUnidad>> = {
+  DIRECCION_GENERAL: 'DIRECCION',
+  SUBDIRECCION_GENERAL: 'DIRECCION',
+  DIRECCION: 'DEPARTAMENTO',
+  SUBDIRECCION: 'DEPARTAMENTO',
+};
+const siguienteTipo = (tipo: TipoUnidad): TipoUnidad | undefined => SUGERIDO[tipo] ?? TIPOS_UNIDAD[nivel(tipo) + 1]?.value;
 
 /**
- * Estructura organizativa en árbol: Dirección General › Direcciones › (Subdirecciones) › Áreas.
+ * Estructura organizativa en árbol: Dirección General › (Subdirección General) › Direcciones ›
+ * (Subdirecciones) › Departamentos › Divisiones.
  * El personal puede asignarse a cualquier unidad, de cualquier nivel.
  */
 export default function EstructuraPage() {
@@ -117,9 +120,10 @@ export default function EstructuraPage() {
     {
       title: 'Unidad',
       dataIndex: 'nombre',
+      sorter: (a, b) => a.nombre.localeCompare(b.nombre),
       render: (nombre, n) => (
         <Space>
-          <Typography.Text strong={n.tipo !== 'AREA'} type={n.activo ? undefined : 'secondary'}>
+          <Typography.Text strong={nivel(n.tipo) < nivel('DEPARTAMENTO')} type={n.activo ? undefined : 'secondary'}>
             {nombre}
           </Typography.Text>
           <Tag color={TIPOS_UNIDAD.find((t) => t.value === n.tipo)?.color} bordered={false}>
@@ -138,6 +142,7 @@ export default function EstructuraPage() {
       key: 'empleados',
       width: 200,
       align: 'center',
+      sorter: (a, b) => a.empleados_total - b.empleados_total || a.empleados - b.empleados,
       render: (_, n) => (
         <span>
           <b>{n.empleados}</b>
@@ -149,6 +154,7 @@ export default function EstructuraPage() {
       title: 'Acto administrativo',
       key: 'acto',
       width: 230,
+      sorter: (a, b) => (a.creada ? a.acto_administrativo ?? '' : '').localeCompare(b.creada ? b.acto_administrativo ?? '' : ''),
       render: (_, n) =>
         n.creada ? (
           <Space size={4}>
@@ -162,7 +168,7 @@ export default function EstructuraPage() {
           <Typography.Text type="secondary">—</Typography.Text>
         ),
     },
-    { title: 'Orden', dataIndex: 'orden', width: 80, align: 'center' },
+    { title: 'Orden', dataIndex: 'orden', width: 80, align: 'center', sorter: (a, b) => a.orden - b.orden },
     {
       key: 'acciones',
       width: 170,

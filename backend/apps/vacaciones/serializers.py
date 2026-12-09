@@ -62,3 +62,23 @@ class AsignacionMasivaSerializer(serializers.Serializer):
     unidad = serializers.ListField(child=serializers.IntegerField(), required=False, allow_empty=True)
     modalidad = serializers.ListField(child=serializers.IntegerField(), required=False, allow_empty=True)
     omitir_existentes = serializers.BooleanField(default=True)
+    # Registrar además la licencia (los artículos del día de cumpleaños la registran siempre, en esa fecha).
+    registrar_licencia = serializers.BooleanField(default=False)
+    fecha_desde = serializers.DateField(required=False, allow_null=True)
+    fecha_hasta = serializers.DateField(required=False, allow_null=True)
+    observaciones = serializers.CharField(required=False, allow_blank=True)
+
+    def validate(self, attrs):
+        tipo = attrs["tipo_novedad"]
+        if attrs.get("registrar_licencia") and not tipo.dia_cumpleanios:
+            errores = {}
+            desde, hasta = attrs.get("fecha_desde"), attrs.get("fecha_hasta")
+            if not desde:
+                errores["fecha_desde"] = "Indique desde cuándo se registra la licencia."
+            if not hasta and not tipo.permite_sin_fecha_fin:
+                errores["fecha_hasta"] = "Este artículo de licencia requiere fecha de finalización."
+            if desde and hasta and hasta < desde:
+                errores["fecha_hasta"] = "No puede ser anterior a la fecha de inicio."
+            if errores:
+                raise serializers.ValidationError(errores)
+        return attrs
