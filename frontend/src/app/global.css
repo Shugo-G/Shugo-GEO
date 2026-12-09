@@ -929,3 +929,167 @@ body {
 .organigrama-agregar.ant-btn:focus-visible {
   opacity: 1;
 }
+
+/* ---------- Calendario anual (Inicio) ---------- */
+.anual-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 16px;
+}
+.anual-anios {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.anual-anio {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 4px 14px 6px;
+  font-size: 15px;
+  color: #8c97a3;
+  border-bottom: 2px solid transparent;
+}
+.anual-anio:hover {
+  color: #1f4e79;
+}
+.anual-anio.activo {
+  color: #1f4e79;
+  font-weight: 700;
+  border-bottom-color: #1f4e79;
+}
+.anual-referencias {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  font-size: 12.5px;
+  color: #595959;
+}
+.anual-ref {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  vertical-align: -2px;
+  margin-right: 2px;
+}
+.anual-ref.feriado {
+  background: #ffe7ba;
+  box-shadow: inset 0 0 0 1px #ffc069;
+}
+.anual-ref.evento {
+  background: #722ed1;
+}
+.anual-ref.ausencias {
+  background: linear-gradient(90deg, rgba(245, 34, 45, 0.12), rgba(245, 34, 45, 0.45));
+}
+/*
+ * Meses de ancho fijo repartidos a lo ancho (seis por fila en pantallas anchas). Por fila van
+ * 6, 4, 3, 2 o 1, divisores de 12, para que las filas queden siempre completas.
+ */
+.anual-meses {
+  --ancho-mes: 240px;
+  display: grid;
+  grid-template-columns: repeat(6, var(--ancho-mes));
+  justify-content: space-between;
+  row-gap: 20px;
+  column-gap: 16px;
+}
+@media (max-width: 1839px) {
+  .anual-meses {
+    grid-template-columns: repeat(4, var(--ancho-mes));
+  }
+}
+@media (max-width: 1339px) {
+  .anual-meses {
+    grid-template-columns: repeat(3, var(--ancho-mes));
+  }
+}
+@media (max-width: 1079px) {
+  .anual-meses {
+    grid-template-columns: repeat(2, var(--ancho-mes));
+  }
+}
+@media (max-width: 767px) {
+  .anual-meses {
+    grid-template-columns: var(--ancho-mes);
+    justify-content: center;
+  }
+}
+.anual-mes {
+  background: #fff;
+  border: 1px solid #eef0f3;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(15, 42, 68, 0.06);
+}
+.anual-mes > header {
+  background: #1f4e79;
+  color: #fff;
+  text-align: center;
+  font-weight: 600;
+  padding: 7px 0;
+  letter-spacing: 0.3px;
+}
+.anual-grilla {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  padding: 8px;
+}
+.anual-cabecera {
+  text-align: center;
+  font-size: 10.5px;
+  color: #a0a9b4;
+  padding-bottom: 2px;
+}
+.anual-dia {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 12px;
+  color: #262626;
+  cursor: pointer;
+  transition: box-shadow 0.12s;
+}
+.anual-dia:hover {
+  box-shadow: inset 0 0 0 1px #1f4e79;
+}
+.anual-dia.fin-de-semana {
+  color: #a0a9b4;
+}
+.anual-dia.feriado {
+  background: #ffe7ba !important;
+  color: #ad4e00;
+  font-weight: 600;
+}
+.anual-dia.evento {
+  background: #722ed1;
+  color: #fff;
+  font-weight: 600;
+}
+/* Feriado con evento: fondo de feriado y un punto violeta. */
+.anual-dia.feriado.evento {
+  color: #ad4e00;
+}
+.anual-dia.hoy {
+  box-shadow: inset 0 0 0 2px #1f4e79;
+  font-weight: 700;
+}
+.anual-punto {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: #722ed1;
+}

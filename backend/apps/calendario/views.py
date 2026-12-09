@@ -58,7 +58,7 @@ class EventosCalendarioView(APIView):
     permission_classes = [requiere_permisos("novedades.view_novedad", "calendario.view_dianolaborable")]
 
     def get(self, request):
-        desde, hasta = parse_periodo(request.query_params, max_dias=190)
+        desde, hasta = parse_periodo(request.query_params, max_dias=370)  # hasta un año (calendario anual)
         empleados = filtrar_empleados(request.query_params)
         novedades = novedades_en_periodo(desde, hasta).filter(empleado__in=empleados)
         if tipos := request.query_params.get("tipo"):

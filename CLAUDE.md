@@ -107,7 +107,7 @@ Frontend en `frontend/src/`, en capas `core` / `shared` / `modules`:
 - Servicios: estado del servicio compartido por líneas, internet y tercerizados (filtro con "Todos"); "Se oculta del listado" (Dada
   de baja). Plan de línea en texto libre. Tercerizados con adjuntos.
 - Eventos (Configuración › Eventos): sólo informativos, en calendario e Inicio; el calendario
-  tiene el interruptor "Mostrar licencias".
+  tiene el interruptor "Mostrar licencias" (compartido con la pestaña "Calendario anual").
 - Al dar de baja a un agente, sus licencias en curso se cierran y las futuras se anulan.
 - Los adjuntos del acto administrativo del cargo quedan en la ficha aunque cambie el cargo.
 - Se quitaron: Puestos, Categorías de estado, Comisión y las fotos de los agentes.

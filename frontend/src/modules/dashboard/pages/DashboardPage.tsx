@@ -47,9 +47,10 @@ import GrillaPeriodo from '@/shared/components/GrillaPeriodo';
 import TarjetasPorDireccion from '../components/TarjetasPorDireccion';
 import ResumenCards from '../components/ResumenCards';
 import CalendarioMensual, { type VistaCalendario } from '../calendario/CalendarioMensual';
+import CalendarioAnual from '../calendario/CalendarioAnual';
 
-const FILTROS = ['modo', 'fecha', 'desde', 'hasta', 'unidad', 'modalidad', 'estado', 'empleado', 'vista', 'mes', 'cal'] as const;
-const VISTAS = ['tabla', 'grilla', 'calendario'];
+const FILTROS = ['modo', 'fecha', 'desde', 'hasta', 'unidad', 'modalidad', 'estado', 'empleado', 'vista', 'mes', 'cal', 'anio'] as const;
+const VISTAS = ['tabla', 'grilla', 'calendario', 'anual'];
 
 const PRESETS_PERIODO: { label: string; value: [Dayjs, Dayjs] }[] = [
   { label: 'Esta semana', value: [dayjs().startOf('isoWeek'), dayjs().endOf('isoWeek')] },
@@ -73,9 +74,10 @@ export default function DashboardPage() {
   const [busqueda, setBusqueda] = useState('');
   const modo = filtros.modo === 'periodo' ? 'periodo' : 'dia';
   const verCalendario = usePermiso(['novedades.view_novedad', 'calendario.view_dianolaborable']);
-  const vista = filtros.vista && VISTAS.includes(filtros.vista) && (filtros.vista !== 'calendario' || verCalendario) ? filtros.vista : 'direcciones';
+  const vista = filtros.vista && VISTAS.includes(filtros.vista) && (!['calendario', 'anual'].includes(filtros.vista) || verCalendario) ? filtros.vista : 'direcciones';
   const mesCalendario = filtros.mes && dayjs(`${filtros.mes}-01`).isValid() ? dayjs(`${filtros.mes}-01`) : dayjs().startOf('month');
   const vistaCalendario: VistaCalendario = filtros.cal === 'lista' ? 'lista' : 'mes';
+  const anioCalendario = Number(filtros.anio) || dayjs().year();
   const fecha = filtros.fecha ?? hoyApi();
   const desde = modo === 'dia' ? fecha : filtros.desde ?? hoyApi();
   const hasta = modo === 'dia' ? fecha : filtros.hasta ?? dayjs().add(14, 'day').format('YYYY-MM-DD');
@@ -423,6 +425,26 @@ export default function DashboardPage() {
                         onCambiarMes={(m) => setFiltros({ mes: m.isSame(dayjs(), 'month') ? undefined : m.format('YYYY-MM') })}
                         vista={vistaCalendario}
                         onCambiarVista={(v) => setFiltros({ cal: v === 'mes' ? undefined : v })}
+                      />
+                    ),
+                  },
+                  {
+                    key: 'anual',
+                    label: (
+                      <span>
+                        <CalendarOutlined /> Calendario Anual
+                      </span>
+                    ),
+                    children: vista === 'anual' && (
+                      <CalendarioAnual
+                        filtros={{
+                          unidad: filtros.unidad,
+                          modalidad: filtros.modalidad,
+                          empleado: filtros.empleado,
+                          tipo: estados.filter((e) => e !== 'trabajando').join(',') || undefined,
+                        }}
+                        anio={anioCalendario}
+                        onCambiarAnio={(a) => setFiltros({ anio: a === dayjs().year() ? undefined : String(a) })}
                       />
                     ),
                   },

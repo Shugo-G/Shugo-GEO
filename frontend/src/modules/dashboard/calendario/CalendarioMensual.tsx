@@ -15,27 +15,11 @@ import { COLOR_EVENTO, useEventosCalendario } from './api';
 import CeldaDia from './CeldaDia';
 import DetalleDiaDrawer from './DetalleDiaDrawer';
 import EventoFormModal from './EventoFormModal';
+import { guardarPreferenciaLicencias, leerPreferenciaLicencias } from './preferencias';
 import type { EventoAgenda } from './api';
 import { construirDias, type InfoDia } from './dias';
 
 export type VistaCalendario = 'mes' | 'lista';
-
-/** El interruptor "Mostrar licencias" se recuerda en este navegador. */
-const CLAVE_PREFERENCIA = 'shugo.calendario.licencias';
-function leerPreferencia(): boolean {
-  try {
-    return localStorage.getItem(CLAVE_PREFERENCIA) !== 'no';
-  } catch {
-    return true;
-  }
-}
-function guardarPreferencia(valor: boolean) {
-  try {
-    localStorage.setItem(CLAVE_PREFERENCIA, valor ? 'si' : 'no');
-  } catch {
-    /* sin almacenamiento: sólo dura la sesión */
-  }
-}
 
 interface Props {
   /** Filtros del Inicio (unidad, modalidad, empleado) y artículos de licencia elegidos. */
@@ -60,7 +44,7 @@ export default function CalendarioMensual({ filtros, mes, onCambiarMes, vista, o
   // Se guarda la fecha (no el contenido): así el detalle se actualiza al agregar o borrar un evento.
   const [fechaSeleccionada, setFechaSeleccionada] = useState<string | null>(null);
   const [eventoAbierto, setEventoAbierto] = useState<{ fecha?: string; evento?: EventoAgenda } | null>(null);
-  const [mostrarLicencias, setMostrarLicencias] = useState(leerPreferencia);
+  const [mostrarLicencias, setMostrarLicencias] = useState(leerPreferenciaLicencias);
   const { data: articulos = [] } = tiposNovedadApi.useTodos({ activo: true });
 
   // La vista mensual incluye los días de los meses vecinos que muestra la cuadrícula.
@@ -123,7 +107,7 @@ export default function CalendarioMensual({ filtros, mes, onCambiarMes, vista, o
             checked={mostrarLicencias}
             onChange={(v) => {
               setMostrarLicencias(v);
-              guardarPreferencia(v);
+              guardarPreferenciaLicencias(v);
             }}
           />
           Mostrar licencias
