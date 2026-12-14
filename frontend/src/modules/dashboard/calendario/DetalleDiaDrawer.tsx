@@ -8,7 +8,7 @@ import dayjs from 'dayjs';
 import { fmtFecha } from '@/core/utils/format';
 import { COLOR_ACTIVO } from '@/app/theme';
 import IconoPersona from '@/shared/components/IconoPersona';
-import { COLOR_EVENTO, type EventoAgenda, type EventoNovedad } from './api';
+import { COLOR_CUMPLEANIOS, colorEvento, type EventoAgenda, type EventoNovedad } from './api';
 import type { InfoDia } from './dias';
 
 interface Props {
@@ -67,10 +67,11 @@ export default function DetalleDiaDrawer({ info, total, ordenArticulos, mostrarL
               key={`${e.id}-${e.fecha_desde}`}
               type="info"
               showIcon
-              style={{ marginBottom: 12, borderColor: `${COLOR_EVENTO}55`, background: `${COLOR_EVENTO}0d` }}
+              style={{ marginBottom: 12, borderColor: `${colorEvento(e)}55`, background: `${colorEvento(e)}0d` }}
               message={e.motivo}
               description={
                 [
+                  e.finalizacion_servicio ? 'Finalización de un servicio tercerizado (se modifica desde Servicios › Tercerizados)' : '',
                   e.fecha_desde !== e.fecha_hasta ? `Del ${fmtFecha(e.fecha_desde)} al ${fmtFecha(e.fecha_hasta)}` : '',
                   e.repetir === 'MENSUAL' ? 'Se repite todos los meses' : e.repetir === 'ANUAL' ? 'Se repite todos los años' : '',
                 ]
@@ -78,20 +79,36 @@ export default function DetalleDiaDrawer({ info, total, ordenArticulos, mostrarL
                   .join(' · ') || undefined
               }
               action={
-                <Space size={0}>
-                  {puedeEditar && <Button type="text" size="small" icon={<EditOutlined />} onClick={() => onEvento({ evento: e })} />}
-                  {puedeEliminar && (
-                    <Popconfirm
-                      title={e.repetir ? '¿Eliminar el evento y todas sus repeticiones?' : '¿Eliminar el evento?'}
-                      onConfirm={() => eliminar.mutateAsync(e.id).catch((err) => message.error(mensajeError(err)))}
-                    >
-                      <Button type="text" size="small" danger icon={<DeleteOutlined />} />
-                    </Popconfirm>
-                  )}
-                </Space>
+                // La finalización de un tercerizado se sincroniza con el servicio: no se edita acá.
+                !e.finalizacion_servicio && (
+                  <Space size={0}>
+                    {puedeEditar && <Button type="text" size="small" icon={<EditOutlined />} onClick={() => onEvento({ evento: e })} />}
+                    {puedeEliminar && (
+                      <Popconfirm
+                        title={e.repetir ? '¿Eliminar el evento y todas sus repeticiones?' : '¿Eliminar el evento?'}
+                        onConfirm={() => eliminar.mutateAsync(e.id).catch((err) => message.error(mensajeError(err)))}
+                      >
+                        <Button type="text" size="small" danger icon={<DeleteOutlined />} />
+                      </Popconfirm>
+                    )}
+                  </Space>
+                )
               }
             />
           ))}
+          {info.cumpleanios.length > 0 && (
+            <Alert
+              showIcon
+              icon={<span style={{ fontSize: 18 }}>🎂</span>}
+              style={{ marginBottom: 12, borderColor: `${COLOR_CUMPLEANIOS}55`, background: `${COLOR_CUMPLEANIOS}0d` }}
+              message={info.cumpleanios.length === 1 ? 'Cumpleaños' : `Cumpleaños (${info.cumpleanios.length})`}
+              description={info.cumpleanios.map((c) => (
+                <div key={c.empleado_id}>
+                  <Link to={`/personal/${c.empleado_id}`}>{c.empleado}</Link> · {c.edad} años
+                </div>
+              ))}
+            />
+          )}
           {mostrarLicencias && info.laborable && (
             <div style={{ display: 'flex', gap: 32, marginBottom: 8 }}>
               <Statistic title="Trabajando" value={total - info.ausentes} suffix={`/ ${total}`} valueStyle={{ color: COLOR_ACTIVO }} />

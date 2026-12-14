@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Button, Spin, Switch, Tooltip } from 'antd';
+import { Button, Spin, Tooltip } from 'antd';
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { Params } from '@/core/api/types';
 import { tiposNovedadApi } from '@/shared/api/catalogos';
-import { useEventosCalendario, type EventoAgenda } from './api';
+import { COLOR_CUMPLEANIOS, COLOR_EVENTO, COLOR_FINALIZACION, useEventosCalendario, type EventoAgenda } from './api';
 import DetalleDiaDrawer from './DetalleDiaDrawer';
 import EventoFormModal from './EventoFormModal';
-import { construirDias, type InfoDia } from './dias';
-import { guardarPreferenciaLicencias, leerPreferenciaLicencias } from './preferencias';
+import { diasSegunFiltros, type InfoDia } from './dias';
+import { InterruptoresCalendario, useFiltrosCalendario } from './preferencias';
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const DIAS_SEMANA = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa'];
@@ -24,7 +24,8 @@ interface Props {
 function detalleDia(info: InfoDia, mostrarLicencias: boolean, total: number) {
   const lineas: string[] = [];
   if (info.noLaborable) lineas.push(`${info.noLaborable.tipo_display}: ${info.noLaborable.motivo}`);
-  info.eventos.forEach((e) => lineas.push(`Evento: ${e.motivo}`));
+  info.eventos.forEach((e) => lineas.push(`${e.finalizacion_servicio ? 'Finalización de servicio' : 'Evento'}: ${e.motivo}`));
+  info.cumpleanios.forEach((c) => lineas.push(`🎂 Cumpleaños: ${c.empleado} (${c.edad} años)`));
   if (mostrarLicencias && info.ausentes) {
     const nombres = info.novedades.slice(0, 6).map((n) => `${n.empleado} (${n.tipo})`);
     lineas.push(`${info.ausentes} ausente(s) de ${total}: ${nombres.join(', ')}${info.novedades.length > 6 ? '…' : ''}`);
@@ -33,21 +34,19 @@ function detalleDia(info: InfoDia, mostrarLicencias: boolean, total: number) {
 }
 
 /**
- * Pestaña "Calendario Anual" del Inicio: los doce meses del año, con feriados,
+ * Pestaña "Calendario anual" del Inicio: los doce meses del año, con feriados,
  * eventos y (si "Mostrar licencias" está encendido) el tinte de ausencias de cada día.
  * Un clic en un día abre su detalle, desde donde se agregan eventos.
  */
 export default function CalendarioAnual({ filtros, anio, onCambiarAnio }: Props) {
-  const [mostrarLicencias, setMostrarLicencias] = useState(leerPreferenciaLicencias);
+  const [interruptores, cambiarInterruptor] = useFiltrosCalendario();
+  const mostrarLicencias = interruptores.licencias;
   const [fechaSeleccionada, setFechaSeleccionada] = useState<string | null>(null);
   const [eventoAbierto, setEventoAbierto] = useState<{ fecha?: string; evento?: EventoAgenda } | null>(null);
   const { data: articulos = [] } = tiposNovedadApi.useTodos({ activo: true });
 
   const { data, isFetching } = useEventosCalendario({ desde: `${anio}-01-01`, hasta: `${anio}-12-31`, ...filtros }, true);
-  const dias = useMemo(
-    () => (data ? construirDias(data.desde, data.hasta, data.novedades, data.no_laborables, data.eventos) : new Map<string, InfoDia>()),
-    [data],
-  );
+  const dias = useMemo(() => diasSegunFiltros(data, interruptores), [data, interruptores]);
   const total = data?.total_empleados ?? 0;
   const ordenArticulos = articulos.map((t) => t.id);
   const hoy = dayjs().format('YYYY-MM-DD');
@@ -58,17 +57,29 @@ export default function CalendarioAnual({ filtros, anio, onCambiarAnio }: Props)
     const info = dias.get(clave);
     const finDeSemana = fecha.day() === 0 || fecha.day() === 6;
     const proporcion = info && total && mostrarLicencias && info.laborable ? info.ausentes / total : 0;
-    // Prioridad del fondo: feriado > evento > tinte de ausencias.
-    const clase = ['anual-dia', finDeSemana && 'fin-de-semana', info?.noLaborable && 'feriado', info?.eventos.length && 'evento', clave === hoy && 'hoy']
-      .filter(Boolean)
-      .join(' ');
-    const fondo = !info?.noLaborable && !info?.eventos.length && proporcion > 0 ? `rgba(245, 34, 45, ${Math.min(0.08 + proporcion * 0.6, 0.45)})` : undefined;
+    const eventos = info?.eventos.filter((e) => !e.finalizacion_servicio) ?? [];
+    const finalizaciones = info?.eventos.filter((e) => e.finalizacion_servicio) ?? [];
+    // Prioridad del fondo: feriado > evento > finalización de servicio > tinte de ausencias.
+    const fondoDe = info?.noLaborable ? 'feriado' : eventos.length ? 'evento' : finalizaciones.length ? 'finalizacion' : null;
+    const clase = ['anual-dia', finDeSemana && 'fin-de-semana', fondoDe, clave === hoy && 'hoy'].filter(Boolean).join(' ');
+    const fondo = !fondoDe && proporcion > 0 ? `rgba(245, 34, 45, ${Math.min(0.08 + proporcion * 0.6, 0.45)})` : undefined;
+    // Lo que no quedó en el fondo se marca con un punto de su color.
+    const puntos = [
+      eventos.length && fondoDe !== 'evento' && COLOR_EVENTO,
+      finalizaciones.length && fondoDe !== 'finalizacion' && COLOR_FINALIZACION,
+      info?.cumpleanios.length && COLOR_CUMPLEANIOS,
+    ].filter((c): c is string => !!c);
     const lineas = info ? detalleDia(info, mostrarLicencias, total) : [];
     const boton = (
       <button type="button" className={clase} style={{ background: fondo }} onClick={() => info && setFechaSeleccionada(clave)}>
         {fecha.date()}
-        {/* Evento en un feriado o un día con ausencias: se marca con un punto. */}
-        {!!info?.eventos.length && info.noLaborable && <span className="anual-punto" />}
+        {puntos.length > 0 && (
+          <span className="anual-puntos">
+            {puntos.map((color) => (
+              <i key={color} style={{ background: color }} />
+            ))}
+          </span>
+        )}
       </button>
     );
     return lineas.length ? (
@@ -104,22 +115,22 @@ export default function CalendarioAnual({ filtros, anio, onCambiarAnio }: Props)
           <span>
             <i className="anual-ref evento" /> Evento
           </span>
+          {interruptores.finalizaciones && (
+            <span>
+              <i className="anual-ref finalizacion" /> Finalización de servicio
+            </span>
+          )}
+          {interruptores.cumpleanios && (
+            <span>
+              <i className="anual-ref cumpleanios" /> Cumpleaños
+            </span>
+          )}
           {mostrarLicencias && (
             <span>
               <i className="anual-ref ausencias" /> Días con ausencias
             </span>
           )}
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-            <Switch
-              size="small"
-              checked={mostrarLicencias}
-              onChange={(v) => {
-                setMostrarLicencias(v);
-                guardarPreferenciaLicencias(v);
-              }}
-            />
-            Mostrar licencias
-          </label>
+          <InterruptoresCalendario filtros={interruptores} onCambiar={cambiarInterruptor} />
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { App, Button, Card, Checkbox, Divider, Form, Input, InputNumber, Modal, Popconfirm, Segmented, Select, Space, Switch, Table, Tag, Tooltip, Typography, type TableColumnsType, type UploadFile } from 'antd';
-import { ApartmentOutlined, CheckCircleFilled, DeleteOutlined, EditOutlined, HistoryOutlined, PaperClipOutlined, PlusOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import { ApartmentOutlined, CheckCircleFilled, DeleteOutlined, EditOutlined, HistoryOutlined, PaperClipOutlined, PlusOutlined, PrinterOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import { erroresDeCampos, mensajeError } from '@/core/api/client';
 import { usePermiso } from '@/core/auth/AuthContext';
 import HistorialCambios from '@/core/components/HistorialCambios';
@@ -8,6 +8,7 @@ import PageHeader from '@/core/components/PageHeader';
 import { TIPOS_UNIDAD, documentosUnidadApi, unidadesApi, useArbolUnidades, type NodoUnidad, type TipoUnidad } from '@/shared/api/catalogos';
 import ListaDocumentos, { AdjuntosPendientes, subirPendientes } from '@/shared/components/ListaDocumentos';
 import { UnidadSelect } from '@/shared/components/Selects';
+import ImprimirEstructura from '../components/ImprimirEstructura';
 import Organigrama from '../components/Organigrama';
 
 interface Valores {
@@ -72,6 +73,7 @@ export default function EstructuraPage() {
   const [historialDe, setHistorialDe] = useState<NodoUnidad | null>(null);
   const [adjuntosDe, setAdjuntosDe] = useState<NodoUnidad | null>(null);
   const [vista, setVista] = useState<'lista' | 'arbol'>('arbol');
+  const [imprimiendo, setImprimiendo] = useState(false);
   const puedeAdjuntar = usePermiso(PERMISOS_DOCUMENTOS.subir);
   const { data: historial, isLoading: cargandoHistorial } = unidadesApi.useHistorial(historialDe?.id);
 
@@ -227,6 +229,9 @@ export default function EstructuraPage() {
                 { label: 'Lista', value: 'lista', icon: <UnorderedListOutlined /> },
               ]}
             />
+            <Button icon={<PrinterOutlined />} onClick={() => setImprimiendo(true)} disabled={!arbol.length}>
+              Imprimir
+            </Button>
             {puedeAgregar && (
               <Button type="primary" icon={<PlusOutlined />} onClick={() => abrir({ tipo: arbol.length ? 'DIRECCION' : 'DIRECCION_GENERAL', padre: arbol[0]?.id })}>
                 Nueva unidad
@@ -256,6 +261,9 @@ export default function EstructuraPage() {
         />
         )}
       </Card>
+
+      {/* Se monta al abrir: arranca con la vista (árbol o lista) que se está mirando. */}
+      {imprimiendo && <ImprimirEstructura arbol={arbol} abierto onClose={() => setImprimiendo(false)} modoInicial={vista} />}
 
       <Modal
         open={!!editando}

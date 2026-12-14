@@ -68,6 +68,8 @@ def ocurrencias_eventos(desde: date, hasta: date) -> list[dict]:
         Q(fecha_hasta__gte=desde)
         | (~Q(repetir=RepeticionEvento.NO) & (Q(repetir_hasta__isnull=True) | Q(repetir_hasta__gte=desde)))
     )
+    # Eventos "FINALIZACIÓN <NOMBRE>" sincronizados con un servicio tercerizado: otro color y su propio filtro.
+    de_servicios = set(eventos.filter(tercerizado__isnull=False).values_list("id", flat=True))
     resultado = []
     for evento in eventos:
         duracion = evento.fecha_hasta - evento.fecha_desde
@@ -94,6 +96,7 @@ def ocurrencias_eventos(desde: date, hasta: date) -> list[dict]:
                     "fecha_hasta": inicio + duracion,
                     "motivo": evento.motivo,
                     "repetir": evento.repetir,
+                    "finalizacion_servicio": evento.id in de_servicios,
                 }
             )
     return sorted(resultado, key=lambda e: (e["fecha_desde"], e["motivo"]))

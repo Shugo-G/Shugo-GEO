@@ -436,7 +436,7 @@ export default function DashboardPage() {
                     key: 'anual',
                     label: (
                       <span>
-                        <CalendarOutlined /> Calendario Anual
+                        <CalendarOutlined /> Calendario anual
                       </span>
                     ),
                     children: vista === 'anual' && (

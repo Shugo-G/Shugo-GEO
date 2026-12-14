@@ -53,6 +53,7 @@ LOCAL_APPS = [
     "apps.patrimonio",
     "apps.servicios",
     "apps.reportes",
+    "apps.conectividad",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -179,4 +180,12 @@ SHUGO = {
     "MUNICIPIO": env("SHUGO_MUNICIPIO", default="Municipalidad de Ushuaia"),
     # Código de subdivisión para feriados provinciales (librería holidays)
     "PAIS_FERIADOS": "AR",
+    # Monitor de conectividad (contenedor "monitor"): cada cuántos segundos chequea,
+    # paquetes por ping, espera por paquete y chequeos fallidos seguidos para dar un corte.
+    "CONECTIVIDAD": {
+        "INTERVALO": env.int("CONECTIVIDAD_INTERVALO", default=60),
+        "PAQUETES": env.int("CONECTIVIDAD_PAQUETES", default=3),
+        "TIMEOUT": env.float("CONECTIVIDAD_TIMEOUT", default=1.5),
+        "FALLOS_PARA_CORTE": env.int("CONECTIVIDAD_FALLOS_PARA_CORTE", default=3),
+    },
 }

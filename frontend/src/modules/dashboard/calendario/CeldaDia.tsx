@@ -1,5 +1,5 @@
 import { Tooltip } from 'antd';
-import { COLOR_EVENTO, type EventoNovedad } from './api';
+import { COLOR_CUMPLEANIOS, colorEvento, type EventoNovedad } from './api';
 import type { InfoDia } from './dias';
 
 const MAX_ETIQUETAS = 5;
@@ -36,7 +36,8 @@ export default function CeldaDia({ numero, info, total, esHoy, ordenArticulos, m
     (a, b) => posicion(a) - posicion(b) || a.empleado.localeCompare(b.empleado),
   );
   const eventos = info?.eventos ?? [];
-  const lugares = Math.max(MAX_ETIQUETAS - eventos.length, 1);
+  const cumpleanios = info?.cumpleanios ?? [];
+  const lugares = Math.max(MAX_ETIQUETAS - eventos.length - cumpleanios.length, 1);
   const restantes = novedades.length - lugares;
 
   return (
@@ -57,9 +58,16 @@ export default function CeldaDia({ numero, info, total, esHoy, ordenArticulos, m
       </div>
       <div className="celda-dia-etiquetas">
         {eventos.map((e) => (
-          <Tooltip key={`e${e.id}-${e.fecha_desde}`} title={`Evento: ${e.motivo}`}>
-            <span className="celda-dia-etiqueta celda-dia-evento" style={{ borderLeftColor: COLOR_EVENTO, background: `${COLOR_EVENTO}1f` }}>
+          <Tooltip key={`e${e.id}-${e.fecha_desde}`} title={`${e.finalizacion_servicio ? 'Finalización de servicio' : 'Evento'}: ${e.motivo}`}>
+            <span className="celda-dia-etiqueta celda-dia-evento" style={{ borderLeftColor: colorEvento(e), background: `${colorEvento(e)}1f` }}>
               {e.motivo}
+            </span>
+          </Tooltip>
+        ))}
+        {cumpleanios.map((c) => (
+          <Tooltip key={`c${c.empleado_id}`} title={`Cumpleaños de ${c.empleado} (${c.edad} años)`}>
+            <span className="celda-dia-etiqueta celda-dia-evento" style={{ borderLeftColor: COLOR_CUMPLEANIOS, background: `${COLOR_CUMPLEANIOS}14` }}>
+              🎂 {c.nombre_tarjeta}
             </span>
           </Tooltip>
         ))}

@@ -27,7 +27,7 @@ resume lo que no se deduce del código: convenciones, forma de trabajo y problem
 
 Backend, una app por dominio en `backend/apps/`: `core`, `accounts`, `organizacion`, `personal`,
 `novedades` (licencias), `vacaciones` (saldos), `dashboard`, `calendario`, `patrimonio`,
-`servicios`, `reportes`. Cada app sigue la misma convención:
+`servicios`, `conectividad`, `reportes`. Cada app sigue la misma convención:
 
 - `models`, `serializers`, `views`, `urls`, `tests`
 - `services.py`: escrituras y reglas de negocio
@@ -78,7 +78,7 @@ Frontend en `frontend/src/`, en capas `core` / `shared` / `modules`:
 - El push lo hace el usuario desde su terminal.
 - Consultar antes de implementar un cambio cuya dirección no esté bien definida.
 - No commitear los PDF de cambios solicitados (`shugogeo-cambios.pdf`, `gestion cambios.pdf`,
-  `gestionv2.pdf`, `gestion cambios3.pdf`, `gestion_rev3.pdf`).
+  `gestionv2.pdf`, `gestion cambios3.pdf`, `gestion_rev3.pdf`, `gestion rev4.pdf`).
 - No tocar `.env`. Nunca subir `backups/`, `*.dump`, `backend/media/` ni la base local: contienen
   datos personales reales (la SQLite local es una copia de producción).
 - Para probar escrituras, usar una copia de la base y servidores temporales (puertos 8001/5174);
@@ -97,6 +97,10 @@ Frontend en `frontend/src/`, en capas `core` / `shared` / `modules`:
   Subdirección General en la de la Dirección General, sin secciones aparte. Cada unidad del
   organigrama tiene botón "+". La vista por defecto es el árbol: direcciones en las puntas, lo que
   depende directo de la Dirección General al medio, nombres en dos renglones y sin mostrar el tipo.
+  El árbol es simétrico: los dos costados (direcciones) ocupan el mismo ancho (grilla 1fr auto 1fr)
+  para que el padre y lo que depende directo de él queden centrados; arranca con el scroll al centro.
+  Botón "Imprimir" (árbol o lista, A4/A3, desde una unidad, con o sin inactivas, acto, cantidad y
+  agentes) con vista previa; se imprime desde el navegador con la zona `.zona-impresion`.
 - Artículos de licencia con saldo por año: el año se elige al registrar la licencia; los años no
   vencen.
 - Inicio: tarjetas compactas de tamaño fijo (ícono chico arriba a la izquierda, etiqueta de la
@@ -119,8 +123,17 @@ Frontend en `frontend/src/`, en capas `core` / `shared` / `modules`:
   de baja). Plan de línea en texto libre. Tercerizados con adjuntos, fecha de inicio y un evento
   "FINALIZACIÓN <NOMBRE>" sincronizado con la fecha de finalización. Internet con descripción.
 - Eventos (Configuración › Eventos): sólo informativos, en calendario e Inicio; se pueden repetir
-  todos los meses o todos los años (sin fin o hasta una fecha). El calendario tiene el interruptor
-  "Mostrar licencias" (compartido con la pestaña "Calendario anual").
+  todos los meses o todos los años (sin fin o hasta una fecha). Los dos calendarios (mensual y
+  "Calendario anual") tienen los interruptores "Mostrar licencias", "Mostrar finalización de
+  servicios" (eventos de tercerizados, en naranja) y "Mostrar cumpleaños" (rosa, 🎂); arrancan
+  encendidos y se recuerdan en el navegador (`calendario/preferencias.tsx`).
+- Mapa de conectividad (reemplaza a LibreNMS): módulo aparte del de Servicios. Un contenedor propio
+  (`shugo-geo-monitor`, comando `monitorear_conectividad`) hace ping a la IP pública de cada servicio de
+  internet no oculto y guarda `EstadoSitio` y `Corte`; el corte empieza en el primer chequeo fallido y se
+  confirma tras `CONECTIVIDAD_FALLOS_PARA_CORTE` (3) fallos seguidos. Cambiar la IP cierra el corte y
+  reinicia el sitio. Colores: verde con conexión, rojo sin conexión, gris sin IP. Coordenadas en formato
+  "latitud, longitud" (validado). Leaflet + leaflet.markercluster: el plugin necesita `window.L`, que se
+  publica en `modules/conectividad/leaflet.ts` (importarlo antes del plugin).
 - Todas las listas se ordenan por columna (CrudPage ordena por defecto por el propio campo).
 - Al dar de baja a un agente, sus licencias en curso se cierran y las futuras se anulan.
 - Los adjuntos del acto administrativo del cargo quedan en la ficha aunque cambie el cargo.

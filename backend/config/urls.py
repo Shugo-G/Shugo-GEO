@@ -16,6 +16,7 @@ API_MODULES = [
     ("patrimonio/", "apps.patrimonio.urls"),
     ("servicios/", "apps.servicios.urls"),
     ("reportes/", "apps.reportes.urls"),
+    ("conectividad/", "apps.conectividad.urls"),
 ]
 
 urlpatterns = [

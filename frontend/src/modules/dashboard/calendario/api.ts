@@ -25,10 +25,27 @@ export interface EventoAgenda {
   fecha_hasta: string;
   motivo: string;
   repetir: '' | 'MENSUAL' | 'ANUAL';
+  /** Evento "FINALIZACIÓN <NOMBRE>" de un servicio tercerizado (se edita desde Servicios). */
+  finalizacion_servicio: boolean;
+}
+
+/** Cumpleaños de un agente dentro del período. */
+export interface CumpleaniosAgente {
+  empleado_id: number;
+  empleado: string;
+  nombre_tarjeta: string;
+  fecha: string;
+  edad: number;
 }
 
 /** Color de los eventos agendados en el calendario. */
 export const COLOR_EVENTO = '#722ed1';
+/** Color de la finalización de los servicios tercerizados. */
+export const COLOR_FINALIZACION = '#fa8c16';
+/** Color de los cumpleaños. */
+export const COLOR_CUMPLEANIOS = '#eb2f96';
+
+export const colorEvento = (e: Pick<EventoAgenda, 'finalizacion_servicio'>) => (e.finalizacion_servicio ? COLOR_FINALIZACION : COLOR_EVENTO);
 
 export interface RespuestaEventos {
   desde: string;
@@ -37,6 +54,7 @@ export interface RespuestaEventos {
   novedades: EventoNovedad[];
   no_laborables: DiaNoLaborable[];
   eventos: EventoAgenda[];
+  cumpleanios: CumpleaniosAgente[];
 }
 
 export function useEventosCalendario(params: Params, enabled: boolean) {

@@ -3,7 +3,16 @@ from rest_framework import serializers
 from apps.core.archivos import tamanio_adjunto, validar_adjunto
 from apps.core.serializers import CatalogoSerializer
 
-from .models import DocumentoTercerizado, EstadoLinea, LineaMovil, Proveedor, ServicioInternet, Tercerizado, TipoSim
+from .models import (
+    DocumentoTercerizado,
+    EstadoLinea,
+    LineaMovil,
+    Proveedor,
+    ServicioInternet,
+    Tercerizado,
+    TipoSim,
+    parsear_coordenadas,
+)
 
 
 class ProveedorSerializer(CatalogoSerializer):
@@ -76,6 +85,23 @@ class ServicioInternetSerializer(serializers.ModelSerializer):
             "descripcion",
         ]
         extra_kwargs = {"estado": {"required": True, "allow_null": False}}
+
+    def validate_coordenadas(self, valor):
+        valor = (valor or "").strip()
+        if valor and parsear_coordenadas(valor) is None:
+            raise serializers.ValidationError("Use el formato latitud, longitud (p. ej. -54.8019, -68.3030).")
+        return valor
+
+    def validate_ip_publica(self, valor):
+        import ipaddress
+
+        valor = (valor or "").strip()
+        if valor:
+            try:
+                ipaddress.ip_address(valor)
+            except ValueError:
+                raise serializers.ValidationError("No es una dirección IP válida (p. ej. 179.62.169.169).")
+        return valor
 
 
 class TercerizadoSerializer(serializers.ModelSerializer):

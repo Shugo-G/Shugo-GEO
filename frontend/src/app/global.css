@@ -751,29 +751,44 @@ body {
   overflow-x: auto;
   padding: 8px 4px 16px;
 }
-.organigrama ul {
+/*
+ * Árbol: cada rama (.org-rama) tiene su tarjeta y debajo sus hijos (.org-hijos).
+ * Los hijos van en tres grupos: direcciones de la izquierda, lo que depende directo
+ * (al medio) y direcciones de la derecha. Los dos costados tienen el mismo ancho
+ * (columnas 1fr), así el padre y lo que depende directo de él quedan centrados.
+ */
+.organigrama-raices {
   display: flex;
   justify-content: center;
-  margin: 0;
-  padding: 20px 0 0;
-  position: relative;
-  list-style: none;
-}
-.organigrama > ul {
-  padding-top: 0;
   min-width: max-content;
 }
-.organigrama li {
+.org-hijos {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  position: relative;
+  padding-top: 20px;
+}
+.org-grupo {
+  display: flex;
+  align-items: flex-start;
+}
+.org-grupo.izquierda {
+  justify-content: flex-end;
+}
+.org-grupo.derecha {
+  justify-content: flex-start;
+}
+.org-rama {
   position: relative;
   padding: 20px 6px 0;
   text-align: center;
 }
-.organigrama > ul > li {
+.organigrama-raices > .org-rama {
   padding-top: 0;
 }
 /* Conectores: media línea horizontal a cada lado y la bajada vertical a cada nodo. */
-.organigrama li::before,
-.organigrama li::after {
+.org-hijos .org-rama::before,
+.org-hijos .org-rama::after {
   content: '';
   position: absolute;
   top: 0;
@@ -781,37 +796,29 @@ body {
   height: 20px;
   border-top: 2px solid #c9d6e3;
 }
-.organigrama li::before {
+.org-hijos .org-rama::before {
   right: 50%;
 }
-.organigrama li::after {
+.org-hijos .org-rama::after {
   left: 50%;
   border-left: 2px solid #c9d6e3;
 }
-.organigrama li:only-child::before,
-.organigrama li:first-child::before,
-.organigrama li:last-child::after {
+.org-hijos .org-rama.primero::before,
+.org-hijos .org-rama.ultimo::after {
   border-top: 0;
 }
-.organigrama li:only-child::after {
-  border-top: 0;
-}
-.organigrama li:last-child::before {
+.org-hijos .org-rama.ultimo:not(.primero)::before {
   border-right: 2px solid #c9d6e3;
   border-top-right-radius: 6px;
 }
-.organigrama li:last-child::after {
+.org-hijos .org-rama.ultimo:not(.primero)::after {
   border-left: 0;
 }
-.organigrama li:first-child::after {
+.org-hijos .org-rama.primero:not(.ultimo)::after {
   border-top-left-radius: 6px;
 }
-.organigrama > ul > li::before,
-.organigrama > ul > li::after {
-  display: none;
-}
-/* Bajada desde el padre hacia sus hijos. */
-.organigrama ul ul::before {
+/* Bajada desde el padre hacia sus hijos (al centro, que es donde está el padre). */
+.org-hijos::before {
   content: '';
   position: absolute;
   top: 0;
@@ -882,6 +889,161 @@ body {
   margin-top: 4px;
   font-size: 11px;
   color: #595959;
+}
+/* Agentes de la unidad (al imprimir con "Agentes de cada unidad"): cargos y, aparte, el resto. */
+.agentes-unidad {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: #434343;
+}
+.agentes-unidad.en-tarjeta {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid #e3e8ee;
+}
+.agentes-unidad.en-lista {
+  margin: 3px 0 2px 12px;
+  font-size: 11px;
+}
+.agentes-cargo + .agentes-cargo {
+  margin-top: 4px;
+}
+.agentes-cargo-nombre {
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: #1f4e79;
+}
+.agentes-cargo-nombre.resaltado {
+  font-weight: 800;
+}
+.agentes-resto.separado {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px dashed #d0d7df;
+}
+.agentes-resto-titulo {
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #8c8c8c;
+  margin-bottom: 1px;
+}
+
+/* ---- Impresión de la estructura organizativa ---- */
+.impresion-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+.impresion-ayuda {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.impresion-previa {
+  max-height: 62vh;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid #e3e8ee;
+  border-radius: 8px;
+  background: #fff;
+}
+.impresion-previa.lista {
+  /* Ancho de una hoja vertical, para que la vista previa se parezca a lo impreso. */
+  max-width: 760px;
+  margin: 0 auto;
+}
+.impresion-hoja .organigrama {
+  overflow: visible;
+}
+.impresion-hoja .organigrama-nodo {
+  box-shadow: none;
+}
+.impresion-encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 14px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid #1f4e79;
+}
+.impresion-titulo {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1f4e79;
+}
+.impresion-organismo {
+  font-size: 12px;
+  color: #595959;
+}
+.impresion-lista {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.impresion-lista th {
+  text-align: left;
+  padding: 4px 6px;
+  border-bottom: 1.5px solid #1f4e79;
+  color: #1f4e79;
+}
+.impresion-lista td {
+  padding: 4px 6px;
+  border-bottom: 1px solid #e8ebf0;
+  vertical-align: top;
+}
+.impresion-lista tr {
+  break-inside: avoid;
+}
+.impresion-lista .numero {
+  text-align: right;
+  white-space: nowrap;
+}
+.impresion-lista .raiz {
+  font-weight: 700;
+}
+.impresion-lista tr.inactiva td {
+  color: #8c8c8c;
+}
+.impresion-marca {
+  font-size: 11px;
+}
+/* La zona de impresión sólo se ve al imprimir; en ese momento se oculta todo lo demás. */
+.zona-impresion {
+  display: none;
+  /* Queda fuera del contenedor de antd: misma tipografía que la app. */
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  color: rgba(0, 0, 0, 0.88);
+  /* Márgenes laterales de la hoja (la página se imprime sin margen). */
+  padding: 0 10mm;
+}
+.impresion-paginas {
+  width: 100%;
+  border-collapse: collapse;
+}
+.impresion-paginas > * > tr > td {
+  padding: 0;
+}
+.impresion-paginas .impresion-margen {
+  height: 10mm;
+}
+@media print {
+  body.imprimiendo > *:not(.zona-impresion) {
+    display: none !important;
+  }
+  body.imprimiendo > .zona-impresion {
+    display: block;
+  }
+  body.imprimiendo {
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
 
 /* Reportes: título de grupo en la vista previa */
@@ -969,6 +1131,16 @@ body {
 }
 .anual-ref.evento {
   background: #722ed1;
+}
+.anual-ref.finalizacion {
+  background: #fa8c16;
+}
+.anual-ref.cumpleanios {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  vertical-align: 0;
+  background: #eb2f96;
 }
 .anual-ref.ausencias {
   background: linear-gradient(90deg, rgba(245, 34, 45, 0.12), rgba(245, 34, 45, 0.45));
@@ -1069,15 +1241,27 @@ body {
   box-shadow: inset 0 0 0 2px #1f4e79;
   font-weight: 700;
 }
-.anual-punto {
+/* Día con finalización de un servicio tercerizado (si no hay feriado ni evento). */
+.anual-dia.finalizacion {
+  background: #fa8c16;
+  color: #fff;
+  font-weight: 600;
+}
+/* Lo que no se ve en el fondo (evento en feriado, finalización, cumpleaños) va como puntos abajo. */
+.anual-puntos {
   position: absolute;
   bottom: 2px;
-  left: 50%;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+.anual-puntos > i {
   width: 5px;
   height: 5px;
-  margin-left: -2.5px;
   border-radius: 50%;
-  background: #722ed1;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
 }
 
 /* Asignación masiva: opciones extra de "Registrar licencia" */

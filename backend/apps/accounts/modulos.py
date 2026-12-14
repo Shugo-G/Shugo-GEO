@@ -22,6 +22,7 @@ MODULOS = [
     ("saldos", "Estado de licencias (saldos)", ["vacaciones"]),
     ("patrimonio", "Cargos patrimoniales", ["patrimonio"]),
     ("servicios", "Servicios", ["servicios"]),
+    ("conectividad", "Mapa de conectividad", ["conectividad"]),
     ("estructura", "Estructura organizativa, cargos, adicionales y modalidades", ["organizacion"]),
     ("calendario", "Días no laborables y eventos", ["calendario"]),
 ]

@@ -81,3 +81,37 @@ class RepeticionEventosTests(TestCase):
         # En Configuración › Eventos sigue apareciendo al filtrar por fechas posteriores
         ids = [e["id"] for e in api.get("/api/calendario/agenda/", {"desde": "2030-01-01"}).data["results"]]
         self.assertIn(r.data["id"], ids)
+
+
+class CumpleaniosYFinalizacionesTests(TestCase):
+    def test_cumpleanios_en_el_periodo(self):
+        d = datos_base()
+        a = crear_empleado(d["area"], d["planta"])
+        b = crear_empleado(d["area"], d["planta"], 2)
+        a.fecha_nacimiento = date(1990, 9, 14)
+        a.save()
+        b.fecha_nacimiento = date(1992, 2, 29)
+        b.save()
+        api = cliente()
+        r = api.get("/api/calendario/eventos/", {"desde": "2026-01-01", "hasta": "2026-12-31"})
+        fechas = {c["empleado_id"]: (str(c["fecha"]), c["edad"]) for c in r.data["cumpleanios"]}
+        # 29/2 en un año no bisiesto: se festeja el 28/2
+        self.assertEqual(fechas, {a.id: ("2026-09-14", 36), b.id: ("2026-02-28", 34)})
+        r = api.get("/api/calendario/eventos/", {"desde": "2026-09-01", "hasta": "2026-09-30", "empleado": b.id})
+        self.assertEqual(r.data["cumpleanios"], [])
+
+    def test_finalizacion_de_tercerizado_marcada(self):
+        from apps.calendario.models import Evento
+        from apps.servicios import seeds
+        from apps.servicios.models import EstadoLinea, Tercerizado
+
+        datos_base()
+        seeds.cargar()
+        Evento.objects.create(fecha_desde=date(2026, 9, 1), fecha_hasta=date(2026, 9, 1), motivo="Reunión")
+        from apps.servicios.services import sincronizar_evento_finalizacion
+
+        tercerizado = Tercerizado.objects.create(nombre="Limpieza", fecha_finalizacion=date(2026, 9, 20), estado=EstadoLinea.objects.first())
+        sincronizar_evento_finalizacion(tercerizado)
+        r = cliente().get("/api/calendario/eventos/", {"desde": "2026-09-01", "hasta": "2026-09-30"})
+        marcas = {e["motivo"]: e["finalizacion_servicio"] for e in r.data["eventos"]}
+        self.assertEqual(marcas, {"REUNIÓN": False, "FINALIZACIÓN LIMPIEZA": True})

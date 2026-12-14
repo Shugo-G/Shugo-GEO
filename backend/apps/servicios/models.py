@@ -5,6 +5,8 @@ Los proveedores, tipos de SIM y estados del servicio son catálogos configurable
 (Configuración › Categoría de servicios). Un estado marcado "se oculta del listado"
 (p. ej. Dada de baja) saca de los listados a las líneas y sitios que lo tienen.
 """
+import re
+
 from django.conf import settings
 from django.db import models
 from simple_history.models import HistoricalRecords
@@ -74,6 +76,19 @@ class LineaMovil(TimeStampedModel):
 
     def __str__(self):
         return self.numero
+
+
+_COORDENADAS = re.compile(r"^\s*(-?\d{1,3}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$")
+
+
+def parsear_coordenadas(texto: str) -> tuple[float, float] | None:
+    """"-54.8140, -68.3366" → (latitud, longitud). None si está vacío o no es válido."""
+    if not (coincide := _COORDENADAS.match(texto or "")):
+        return None
+    latitud, longitud = float(coincide.group(1)), float(coincide.group(2))
+    if not (-90 <= latitud <= 90 and -180 <= longitud <= 180):
+        return None
+    return latitud, longitud
 
 
 class ServicioInternet(TimeStampedModel):

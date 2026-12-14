@@ -44,6 +44,26 @@ services:
       db:
         condition: service_healthy
 
+  # Monitor del Mapa de conectividad: hace ping a las IP públicas de los servicios
+  # de internet y registra los cortes. Usa la misma imagen que el backend, sin
+  # migrate ni collectstatic (eso lo hace el backend al arrancar). Corre como root
+  # dentro del contenedor, así que puede usar ICMP (capacidad NET_RAW por defecto).
+  shugo-geo-monitor:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-shugo}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-shugo_geo}
+    entrypoint: []
+    command: ["python", "manage.py", "monitorear_conectividad"]
+    networks:
+      - interna
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_started
+
   shugo-geo:
     build: ./frontend
     restart: unless-stopped

@@ -10,7 +10,7 @@ from apps.core.permissions import requiere_permisos
 from apps.core.viewsets import AuditedModelViewSet
 from apps.novedades.selectors import novedades_en_periodo
 from apps.organizacion.selectors import Arbol
-from apps.personal.selectors import filtrar_empleados
+from apps.personal.selectors import cumpleanios_en_periodo, filtrar_empleados
 
 from .models import DiaNoLaborable, Evento, RepeticionEvento, TipoDiaNoLaborable
 from .serializers import DiaNoLaborableSerializer, EventoSerializer
@@ -97,6 +97,8 @@ class EventosCalendarioView(APIView):
                 "total_empleados": empleados.count(),
                 "novedades": eventos,
                 "no_laborables": no_laborables,
+                # Cumpleaños de los agentes filtrados ("Mostrar cumpleaños").
+                "cumpleanios": cumpleanios_en_periodo(empleados, desde, hasta),
             }
         )
 

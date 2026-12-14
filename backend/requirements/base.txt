@@ -10,3 +10,4 @@ openpyxl>=3.1
 reportlab>=4.4
 holidays>=0.70
 psycopg[binary]>=3.2
+icmplib>=3.0
