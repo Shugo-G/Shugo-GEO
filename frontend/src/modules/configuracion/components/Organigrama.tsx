@@ -41,10 +41,15 @@ export function ListaAgentes({ agentes, className = '' }: { agentes?: AgentesDeU
 }
 const OPCIONES_PANTALLA: OpcionesTarjeta = { acto: true, cantidad: true };
 const Opciones = createContext<OpcionesTarjeta>(OPCIONES_PANTALLA);
+const Compacto = createContext({ compacto: false, apilar: false });
 
 interface Props {
   arbol: NodoUnidad[];
   opciones?: OpcionesTarjeta;
+  /** Sin simetría: las ramas quedan juntas (impresión, para aprovechar la hoja). */
+  compacto?: boolean;
+  /** Con compacto: las dependientes sin unidades debajo van una debajo de la otra. */
+  apilar?: boolean;
   /** Clic en una unidad (p. ej. para editarla). */
   onElegir?: (nodo: NodoUnidad) => void;
   /** Botón "+" de cada unidad: agregar una dependiente del tipo elegido. Sin esto, no se muestra. */
@@ -204,6 +209,10 @@ function Nodo({
     deSub: deSub.has(h.id),
   }));
   const grupos = repartirHijos(hijos);
+  // Compacto: si ninguna de las dependientes tiene unidades debajo (p. ej. divisiones), van una
+  // debajo de la otra, colgadas de una línea al costado, en vez de en fila.
+  const { compacto, apilar: apilarHojas } = useContext(Compacto);
+  const apilar = compacto && apilarHojas && hijos.length > 1 && hijos.every(({ nodo: h }) => h.children.length === 0);
   const enOrden = grupos.flat();
   const posicionDe = (id: number) =>
     [id === enOrden[0]?.nodo.id && 'primero', id === enOrden[enOrden.length - 1]?.nodo.id && 'ultimo'].filter(Boolean).join(' ');
@@ -215,7 +224,16 @@ function Nodo({
           <Tarjeta key={s.id} nodo={s} onElegir={onElegir} onAgregar={onAgregar} unida />
         ))}
       </div>
-      {hijos.length > 0 && (
+      {apilar && (
+        <div className="org-hijos apilados">
+          <div className="org-pila">
+            {hijos.map(({ nodo: h, deSub }) => (
+              <Nodo key={h.id} nodo={h} onElegir={onElegir} onAgregar={onAgregar} deSubdireccion={deSub} />
+            ))}
+          </div>
+        </div>
+      )}
+      {hijos.length > 0 && !apilar && (
         <div className="org-hijos">
           {grupos.map((grupo, i) => (
             <div key={i} className={`org-grupo ${['izquierda', 'centro', 'derecha'][i]}`}>
@@ -238,7 +256,7 @@ function Nodo({
 }
 
 /** Estructura organizativa dibujada como organigrama (árbol de arriba hacia abajo). */
-export default function Organigrama({ arbol, onElegir, onAgregar, opciones = OPCIONES_PANTALLA }: Props) {
+export default function Organigrama({ arbol, onElegir, onAgregar, opciones = OPCIONES_PANTALLA, compacto = false, apilar = false }: Props) {
   // Si el árbol es más ancho que la pantalla, arranca centrado en la Dirección General.
   const contenedor = useRef<HTMLDivElement>(null);
   const hayDatos = arbol.length > 0;
@@ -248,13 +266,15 @@ export default function Organigrama({ arbol, onElegir, onAgregar, opciones = OPC
   }, [hayDatos]);
   return (
     <Opciones.Provider value={opciones}>
-      <div className="organigrama" ref={contenedor}>
-        <div className="organigrama-raices">
-          {arbol.map((raiz) => (
-            <Nodo key={raiz.id} nodo={raiz} onElegir={onElegir} onAgregar={onAgregar} />
-          ))}
+      <Compacto.Provider value={{ compacto, apilar }}>
+        <div className={`organigrama ${compacto ? 'compacto' : ''}`} ref={contenedor}>
+          <div className="organigrama-raices">
+            {arbol.map((raiz) => (
+              <Nodo key={raiz.id} nodo={raiz} onElegir={onElegir} onAgregar={onAgregar} />
+            ))}
+          </div>
         </div>
-      </div>
+      </Compacto.Provider>
     </Opciones.Provider>
   );
 }

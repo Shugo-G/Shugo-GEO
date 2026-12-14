@@ -22,8 +22,13 @@ interface Opciones {
   agentes: boolean;
 }
 
-/** Ancho útil de la hoja apaisada (márgenes de 10 mm), en píxeles CSS (1 mm ≈ 3,78 px). */
-const ANCHO_APAISADA: Record<Hoja, number> = { A4: 1040, A3: 1500 };
+/** Ancho y alto útiles de la hoja apaisada (márgenes de 10 mm), en píxeles CSS (1 mm ≈ 3,78 px). */
+const HOJA_APAISADA: Record<Hoja, { ancho: number; alto: number }> = {
+  A4: { ancho: 1040, alto: 712 },
+  A3: { ancho: 1505, alto: 1040 },
+};
+/** Un árbol chico se agranda hasta este límite para aprovechar la hoja. */
+const ESCALA_MAXIMA = 1.5;
 
 /** El árbol sin las unidades inactivas (ni lo que depende de ellas) y, si se eligió, desde una unidad. */
 function filtrarArbol(arbol: NodoUnidad[], { inactivas, unidad }: Opciones): NodoUnidad[] {
@@ -82,7 +87,21 @@ function Lista({ arbol, opciones, agentes }: { arbol: NodoUnidad[]; opciones: Op
 }
 
 /** Hoja a imprimir: encabezado y la estructura en lista o en árbol. */
-function HojaImpresa({ arbol, opciones, agentes }: { arbol: NodoUnidad[]; opciones: Opciones; agentes?: Map<number, AgentesDeUnidad> }) {
+function HojaImpresa({
+  arbol,
+  opciones,
+  agentes,
+  escala = 1,
+  apilar = false,
+}: {
+  arbol: NodoUnidad[];
+  opciones: Opciones;
+  agentes?: Map<number, AgentesDeUnidad>;
+  /** Escala del árbol para que ocupe la hoja (el encabezado no se escala). */
+  escala?: number;
+  /** Unidades sin dependientes apiladas (se elige lo que deje el árbol más grande). */
+  apilar?: boolean;
+}) {
   const { data: info } = useInfoSistema();
   const tarjeta: OpcionesTarjeta = { acto: opciones.acto, cantidad: opciones.cantidad, agentes };
   return (
@@ -97,7 +116,11 @@ function HojaImpresa({ arbol, opciones, agentes }: { arbol: NodoUnidad[]; opcion
           )}
         </div>
       </header>
-      {opciones.modo === 'lista' ? <Lista arbol={arbol} opciones={opciones} agentes={agentes} /> : <Organigrama arbol={arbol} opciones={tarjeta} />}
+      {opciones.modo === 'lista' ? <Lista arbol={arbol} opciones={opciones} agentes={agentes} /> : (
+        <div className="impresion-arbol" style={{ zoom: escala }}>
+          <Organigrama arbol={arbol} opciones={tarjeta} compacto apilar={apilar} />
+        </div>
+      )}
     </div>
   );
 }
@@ -136,12 +159,26 @@ export default function ImprimirEstructura({ arbol, abierto, onClose, modoInicia
     return mapa;
   }, [opciones.agentes, empleados, cargos]);
 
-  // El árbol se achica para entrar en el ancho de la hoja apaisada (en la vista previa y al imprimir).
-  const zona = useRef<HTMLDivElement>(null);
-  const [escala, setEscala] = useState(1);
+  // El árbol se ajusta al ancho y al alto de la hoja apaisada (en la vista previa y al imprimir).
+  // Se mide una copia sin escala y del ancho de su contenido: medir la que tiene escala
+  // daría el ancho del contenedor (que crece al achicarla) y el árbol saldría cada vez más chico.
+  // Se miden dos variantes (en fila y con las unidades sin dependientes apiladas) y se usa la
+  // que deja el árbol más grande: apilar ahorra ancho pero suma alto.
+  const medida = useRef<HTMLDivElement>(null);
+  const [ajuste, setAjuste] = useState({ escala: 1, apilar: false });
+  const { escala, apilar } = ajuste;
   useLayoutEffect(() => {
-    const raices = zona.current?.querySelector<HTMLElement>('.organigrama-raices');
-    setEscala(opciones.modo === 'arbol' && raices ? Math.min(1, ANCHO_APAISADA[opciones.hoja] / raices.scrollWidth) : 1);
+    const variantes = [...(medida.current?.querySelectorAll<HTMLElement>('.impresion-hoja') ?? [])];
+    if (opciones.modo !== 'arbol' || variantes.length !== 2) return setAjuste({ escala: 1, apilar: false });
+    const { ancho, alto } = HOJA_APAISADA[opciones.hoja];
+    const escalas = variantes.map((hojaMedida) => {
+      const arbolMedido = hojaMedida.querySelector<HTMLElement>('.impresion-arbol')!;
+      const encabezado = hojaMedida.querySelector<HTMLElement>('.impresion-encabezado')!;
+      // Alto disponible: la hoja menos el encabezado, su margen (14 px) y un resto de seguridad.
+      const disponible = alto - encabezado.offsetHeight - 20;
+      return Math.min(ESCALA_MAXIMA, ancho / arbolMedido.offsetWidth, disponible / arbolMedido.offsetHeight);
+    });
+    setAjuste(escalas[1] > escalas[0] ? { escala: escalas[1], apilar: true } : { escala: escalas[0], apilar: false });
   }, [opciones.modo, opciones.hoja, filtrado, agentes, opciones.acto, opciones.cantidad, abierto]);
 
   const imprimir = () => {
@@ -156,7 +193,7 @@ export default function ImprimirEstructura({ arbol, abierto, onClose, modoInicia
     estilo.remove();
   };
 
-  const hoja = <HojaImpresa arbol={filtrado} opciones={opciones} agentes={agentes} />;
+  const hoja = <HojaImpresa arbol={filtrado} opciones={opciones} agentes={agentes} escala={escala} apilar={apilar} />;
 
   return (
     <>
@@ -206,15 +243,20 @@ export default function ImprimirEstructura({ arbol, abierto, onClose, modoInicia
         </div>
         <Typography.Text type="secondary" className="impresion-ayuda">
           Vista previa · hoja {opciones.hoja} {opciones.modo === 'arbol' ? 'apaisada' : 'vertical'}
-          {escala < 1 && ` · el árbol se achica al ${Math.round(escala * 100)} % para entrar en la hoja`}. Desde la ventana de impresión también se
+          {opciones.modo === 'arbol' && ` · el árbol se ajusta a la hoja (${Math.round(escala * 100)} %)`}. Desde la ventana de impresión también se
           puede guardar como PDF.
         </Typography.Text>
         <Spin spinning={opciones.agentes && isFetching}>
           <div className={`impresion-previa ${opciones.modo}`}>
-            <div ref={zona} style={{ zoom: escala }}>
-              {hoja}
-            </div>
+            {hoja}
           </div>
+          {/* Copia invisible, sin escala, para medir el árbol. */}
+          {opciones.modo === 'arbol' && (
+            <div ref={medida} className="impresion-medida" aria-hidden>
+              <HojaImpresa arbol={filtrado} opciones={opciones} agentes={agentes} />
+              <HojaImpresa arbol={filtrado} opciones={opciones} agentes={agentes} apilar />
+            </div>
+          )}
         </Spin>
       </Modal>
       {abierto &&
@@ -230,7 +272,7 @@ export default function ImprimirEstructura({ arbol, abierto, onClose, modoInicia
               <tbody>
                 <tr>
                   <td>
-                    <div style={{ zoom: escala }}>{hoja}</div>
+                    {hoja}
                   </td>
                 </tr>
               </tbody>

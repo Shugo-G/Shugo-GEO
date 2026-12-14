@@ -768,6 +768,64 @@ body {
   position: relative;
   padding-top: 20px;
 }
+/* Compacto (impresión): los costados ocupan sólo lo que necesitan, sin espacio para emparejarlos. */
+.organigrama.compacto .org-hijos {
+  grid-template-columns: auto auto auto;
+  justify-content: center;
+}
+/* Compacto: dependientes sin unidades debajo, apiladas y colgadas de una línea al costado. */
+.org-hijos.apilados {
+  display: flex;
+  justify-content: center;
+  padding-top: 12px;
+}
+.org-hijos.apilados::before {
+  height: 12px;
+}
+.org-pila {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-left: 16px;
+}
+/* Tramo horizontal desde la bajada del padre (al centro) hasta la línea del costado. */
+.org-pila::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 7px;
+  width: calc(50% - 7px);
+  border-top: 2px solid #c9d6e3;
+}
+.organigrama .org-hijos .org-pila > .org-rama {
+  padding: 10px 0 0;
+}
+/* Línea del costado (hasta la mitad de la última tarjeta) y el tramo hacia cada tarjeta. */
+.organigrama .org-hijos .org-pila > .org-rama::before {
+  left: -9px;
+  right: auto;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  height: auto;
+  border: 0;
+  border-left: 2px solid #c9d6e3;
+  border-radius: 0;
+}
+.organigrama .org-hijos .org-pila > .org-rama:last-child::before {
+  bottom: auto;
+  height: 30px;
+}
+.organigrama .org-hijos .org-pila > .org-rama::after {
+  left: -9px;
+  top: 30px;
+  width: 9px;
+  height: 0;
+  border: 0;
+  border-top: 2px solid #c9d6e3;
+  border-radius: 0;
+}
 .org-grupo {
   display: flex;
   align-items: flex-start;
@@ -959,6 +1017,23 @@ body {
 }
 .impresion-hoja .organigrama {
   overflow: visible;
+}
+/* El árbol impreso ocupa sólo el ancho de su contenido (centrado). */
+.impresion-arbol {
+  width: max-content;
+  margin: 0 auto;
+}
+.impresion-hoja .organigrama {
+  padding: 0;
+}
+/* Copia para medir el árbol: fuera de la vista y sin escala. */
+.impresion-medida {
+  position: fixed;
+  left: -100000px;
+  top: 0;
+  width: max-content;
+  visibility: hidden;
+  pointer-events: none;
 }
 .impresion-hoja .organigrama-nodo {
   box-shadow: none;
