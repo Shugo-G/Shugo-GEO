@@ -25,6 +25,7 @@ MODULOS = [
     ("conectividad", "Mapa de conectividad", ["conectividad"]),
     ("estructura", "Estructura organizativa, cargos, adicionales y modalidades", ["organizacion"]),
     ("calendario", "Días no laborables y eventos", ["calendario"]),
+    ("solicitudes", "Solicitudes de licencia (escritura = puede crear solicitudes)", ["solicitudes"]),
 ]
 APPS_POR_MODULO = {clave: apps for clave, _, apps in MODULOS}
 

@@ -11,3 +11,4 @@ reportlab>=4.4
 holidays>=0.70
 psycopg[binary]>=3.2
 icmplib>=3.0
+ldap3>=2.9

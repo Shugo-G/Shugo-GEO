@@ -54,6 +54,7 @@ LOCAL_APPS = [
     "apps.servicios",
     "apps.reportes",
     "apps.conectividad",
+    "apps.solicitudes",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -187,5 +188,15 @@ SHUGO = {
         "PAQUETES": env.int("CONECTIVIDAD_PAQUETES", default=3),
         "TIMEOUT": env.float("CONECTIVIDAD_TIMEOUT", default=1.5),
         "FALLOS_PARA_CORTE": env.int("CONECTIVIDAD_FALLOS_PARA_CORTE", default=3),
+    },
+    # Ingreso por LDAP (usuarios con "Ingreso por LDAP"): con la cuenta de servicio se busca
+    # el DN del uid y se valida la contraseña haciendo bind con ese DN.
+    "LDAP": {
+        "SERVIDOR": env("LDAP_SERVIDOR", default="ldap://svc-ldap.ushuaia.gob.ar:389"),
+        "BASE": env("LDAP_BASE", default="dc=ushuaia,dc=gov,dc=ar"),
+        "BIND_DN": env("LDAP_BIND_DN", default=""),
+        "BIND_PASSWORD": env("LDAP_BIND_PASSWORD", default=""),
+        "ATRIBUTO_USUARIO": env("LDAP_ATRIBUTO_USUARIO", default="uid"),
+        "TIMEOUT": env.int("LDAP_TIMEOUT", default=5),
     },
 }

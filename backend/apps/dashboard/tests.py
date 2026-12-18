@@ -244,3 +244,16 @@ class HorarioEInactivosTests(TestCase):
         # Quien depende directo de una dirección también muestra su unidad
         self.assertEqual((filas[directo.id]["unidad_corta"], filas[directo.id]["unidad"]), ("Infraestructura", "Dirección de Infraestructura"))
         self.assertEqual(filas[en_depto.id]["nombre_tarjeta"], "Apellido8, Nombre8")
+
+
+class GuardiaPasivaTests(TestCase):
+    def test_marca_a_quien_tiene_el_adicional(self):
+        from apps.organizacion.models import Adicional
+
+        d = datos_base()
+        guardia, _ = Adicional.objects.get_or_create(nombre="GUARDIA PASIVA")
+        con = crear_empleado(d["area"], d["planta"], 1)
+        con.adicionales.add(guardia)
+        sin = crear_empleado(d["area"], d["planta"], 2)
+        filas = {e["id"]: e for e in cliente().get("/api/dashboard/estado/").data["empleados"]}
+        self.assertEqual((filas[con.id]["guardia_pasiva"], filas[sin.id]["guardia_pasiva"]), (True, False))

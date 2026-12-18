@@ -37,6 +37,8 @@ export interface FilaEstado {
   trabajando: boolean;
   /** Sin licencias pero no trabajando: fuera de su horario (sólo hoy) o con revista Inactivo. */
   inactivo: boolean;
+  /** Tiene el adicional GUARDIA PASIVA: estando inactivo, el ícono de la tarjeta queda en verde. */
+  guardia_pasiva: boolean;
   /** Cumple años el día consultado (sólo al mirar un día). */
   cumpleanios: boolean;
   novedades: NovedadResumen[];

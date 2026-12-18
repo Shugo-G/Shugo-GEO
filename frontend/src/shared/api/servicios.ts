@@ -32,6 +32,8 @@ export interface ServicioInternet {
   numero_fsan: string;
   velocidad: string;
   ip_publica: string;
+  /** El servicio se brinda por convenio. */
+  convenio: boolean;
   estado: number;
   estado_nombre: string | null;
   /** "latitud, longitud" */

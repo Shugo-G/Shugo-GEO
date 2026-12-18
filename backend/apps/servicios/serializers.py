@@ -79,6 +79,7 @@ class ServicioInternetSerializer(serializers.ModelSerializer):
             "numero_fsan",
             "velocidad",
             "ip_publica",
+            "convenio",
             "estado",
             "estado_nombre",
             "coordenadas",

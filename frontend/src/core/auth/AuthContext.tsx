@@ -12,6 +12,8 @@ export interface Usuario {
   roles: string[];
   permisos: string[];
   is_superuser: boolean;
+  /** Ingresa con la contraseña del LDAP (no puede cambiarla desde SHUGOGEO). */
+  ingreso_ldap: boolean;
 }
 
 interface AuthContextValue {

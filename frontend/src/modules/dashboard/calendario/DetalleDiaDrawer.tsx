@@ -116,6 +116,9 @@ export default function DetalleDiaDrawer({ info, total, ordenArticulos, mostrarL
             </div>
           )}
           {mostrarLicencias && info.laborable && !info.novedades.length && <Empty description="Todo el personal está disponible" />}
+          {mostrarLicencias && !info.laborable && info.novedades.length > 0 && (
+            <Typography.Text type="secondary">Licencias en curso ese día ({info.novedades.length}):</Typography.Text>
+          )}
           {ordenados.map(([tipoId, novedades]) => (
             <div key={tipoId}>
               <Divider orientation="left" plain style={{ margin: '12px 0 4px' }}>

@@ -1,4 +1,4 @@
-import { Input, Select, Table, Tag, Tooltip } from 'antd';
+import { Checkbox, Form, Input, Select, Switch, Table, Tag, Tooltip } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/core/api/client';
 import { crearRecurso } from '@/core/api/crud';
@@ -15,6 +15,8 @@ interface UsuarioSistema {
   roles: number[];
   roles_nombres: string[];
   password?: string;
+  /** La contraseña se valida contra el servidor LDAP (uid = usuario). */
+  ingreso_ldap: boolean;
   /** Ajuste del acceso por módulo ({módulo: nivel}); los que no figuran usan lo que da el rol. */
   accesos: Record<string, NivelAcceso>;
   last_login: string | null;
@@ -90,6 +92,32 @@ function AccesosResumen({ accesos }: { accesos: Record<string, NivelAcceso> }) {
   );
 }
 
+/** Contraseña local o ingreso por LDAP (en ese caso no se guarda contraseña). */
+function ContrasenaConLdap({ value, onChange }: { value?: string; onChange?: (v: string) => void }) {
+  const form = Form.useFormInstance();
+  const ldap = !!Form.useWatch('ingreso_ldap', form);
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <Checkbox
+        checked={ldap}
+        onChange={(e) => {
+          form.setFieldValue('ingreso_ldap', e.target.checked);
+          if (e.target.checked) onChange?.('');
+        }}
+      >
+        Ingreso por LDAP
+      </Checkbox>
+      <Input.Password
+        value={ldap ? '' : value}
+        onChange={(e) => onChange?.(e.target.value)}
+        disabled={ldap}
+        placeholder={ldap ? 'Se valida con la contraseña del LDAP' : undefined}
+        autoComplete="new-password"
+      />
+    </div>
+  );
+}
+
 const usuariosApi = crearRecurso<UsuarioSistema>('auth/usuarios');
 
 function RolesSelect(props: { value?: number[]; onChange?: (v: number[]) => void }) {
@@ -107,6 +135,11 @@ export default function UsuariosPage() {
       recurso={usuariosApi}
       permiso="accounts.user"
       anchoModal={680}
+      contenidoModal={() => (
+        <Form.Item name="ingreso_ldap" valuePropName="checked" hidden>
+          <Switch />
+        </Form.Item>
+      )}
       campos={[
         { nombre: 'username', etiqueta: 'Usuario', tipo: 'texto', requerido: true },
         { nombre: 'first_name', etiqueta: 'Nombre', tipo: 'texto' },
@@ -125,8 +158,17 @@ export default function UsuariosPage() {
           etiqueta: 'Contraseña',
           tipo: 'texto',
           enTabla: false,
-          componente: <Input.Password autoComplete="new-password" />,
-          ayuda: 'Obligatoria al crear. Al editar, dejar vacía para no modificarla.',
+          componente: <ContrasenaConLdap />,
+          ayuda:
+            'Obligatoria al crear, salvo con ingreso por LDAP (se valida contra svc-ldap.ushuaia.gob.ar con el mismo nombre de usuario). ' +
+            'Al editar, dejar vacía para no modificarla.',
+        },
+        {
+          nombre: 'ingreso_ldap',
+          etiqueta: 'Ingreso',
+          tipo: 'switch',
+          soloTabla: true,
+          renderTabla: (v) => (v ? <Tag color="purple">LDAP</Tag> : <Tag>Local</Tag>),
         },
         {
           nombre: 'accesos',

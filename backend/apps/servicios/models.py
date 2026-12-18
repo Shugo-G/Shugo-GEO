@@ -99,6 +99,7 @@ class ServicioInternet(TimeStampedModel):
     numero_fsan = models.CharField("número de FSAN", max_length=60, blank=True)
     velocidad = models.CharField("velocidad de internet", max_length=60, blank=True, help_text="Por ejemplo: 300 Mbps.")
     ip_publica = models.CharField("IP pública", max_length=100, blank=True)
+    convenio = models.BooleanField("convenio", default=False, help_text="El servicio se brinda por convenio.")
     descripcion = models.TextField("descripción", blank=True)
     estado = models.ForeignKey(
         EstadoLinea, verbose_name="estado", on_delete=models.PROTECT, null=True, related_name="servicios_internet"

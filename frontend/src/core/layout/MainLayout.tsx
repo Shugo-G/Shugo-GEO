@@ -6,6 +6,7 @@ import { useAuth } from '@/core/auth/AuthContext';
 import { useInfoSistema } from '@/core/auth/LoginPage';
 import { modulos } from '@/modules';
 import type { MenuItemDef } from '@/modules/types';
+import BotonSolicitudes from '@/modules/solicitudes/BotonSolicitudes';
 import CambiarPasswordModal from './CambiarPasswordModal';
 
 const { Header, Sider, Content } = Layout;
@@ -53,8 +54,13 @@ export default function MainLayout() {
   }, [itemsDef, location.pathname]);
 
   const menuUsuario: MenuProps['items'] = [
-    { key: 'password', icon: <KeyOutlined />, label: 'Cambiar contraseña', onClick: () => setCambiarPassword(true) },
-    { type: 'divider' },
+    // Con ingreso por LDAP la contraseña se cambia en el servidor LDAP.
+    ...(usuario?.ingreso_ldap
+      ? []
+      : [
+          { key: 'password', icon: <KeyOutlined />, label: 'Cambiar contraseña', onClick: () => setCambiarPassword(true) },
+          { type: 'divider' as const },
+        ]),
     { key: 'salir', icon: <LogoutOutlined />, label: 'Cerrar sesión', danger: true, onClick: logout },
   ];
 
@@ -96,6 +102,7 @@ export default function MainLayout() {
           <Typography.Text type="secondary" className="app-header-organismo">
             {info ? `${info.municipio} · ${info.organismo}` : ''}
           </Typography.Text>
+          <BotonSolicitudes />
           <Dropdown menu={{ items: menuUsuario }} placement="bottomRight" trigger={['click']}>
             <span className="app-header-usuario">
               <Avatar size="small" icon={<UserOutlined />} />

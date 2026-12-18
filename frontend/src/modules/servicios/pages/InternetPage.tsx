@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import { Select, Switch } from 'antd';
 import CrudPage from '@/core/components/CrudPage';
 import { estadosLineaApi, internetApi, proveedoresApi, type ServicioInternet } from '@/shared/api/servicios';
 import { BotonMapa, CatalogoSelect, EstadoFiltro, EstadoTag, paramsEstado, type FiltroEstado } from '../components';
 
 export default function InternetPage() {
-  const [filtro, setFiltro] = useState<{ proveedor?: number; estado?: FiltroEstado }>({});
+  const [filtro, setFiltro] = useState<{ proveedor?: number; estado?: FiltroEstado; convenio?: boolean }>({});
   return (
     <CrudPage<ServicioInternet>
       titulo="Internet"
@@ -18,6 +19,17 @@ export default function InternetPage() {
         <>
           <CatalogoSelect recurso={proveedoresApi} placeholder="Proveedor" allowClear style={{ width: 170 }} value={filtro.proveedor} onChange={(proveedor) => setFiltro((f) => ({ ...f, proveedor }))} />
           <EstadoFiltro style={{ width: 230 }} value={filtro.estado} onChange={(estado) => setFiltro((f) => ({ ...f, estado }))} />
+          <Select
+            placeholder="Convenio"
+            allowClear
+            style={{ width: 130 }}
+            value={filtro.convenio}
+            onChange={(convenio?: boolean) => setFiltro((f) => ({ ...f, convenio }))}
+            options={[
+              { value: true, label: 'Con convenio' },
+              { value: false, label: 'Sin convenio' },
+            ]}
+          />
         </>
       }
       campos={[
@@ -45,6 +57,14 @@ export default function InternetPage() {
         { nombre: 'numero_fsan', etiqueta: 'Número de FSAN', tipo: 'texto', orden: 'numero_fsan' },
         { nombre: 'velocidad', etiqueta: 'Velocidad de internet', tipo: 'texto', ayuda: 'Por ejemplo: 300 Mbps.', orden: 'velocidad' },
         { nombre: 'ip_publica', etiqueta: 'IP pública', tipo: 'texto', orden: 'ip_publica' },
+        {
+          nombre: 'convenio',
+          etiqueta: 'Convenio',
+          tipo: 'switch',
+          valorInicial: false,
+          componente: <Switch checkedChildren="Sí" unCheckedChildren="No" />,
+          orden: 'convenio',
+        },
         {
           nombre: 'coordenadas',
           etiqueta: 'Coordenadas',

@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Switch } from 'antd';
 
 /**
- * Interruptores de los calendarios (mensual y anual): "Mostrar licencias",
+ * Interruptores de los calendarios (mensual y anual): "Mostrar licencias", "Mostrar eventos",
  * "Mostrar finalización de servicios" y "Mostrar cumpleaños". Arrancan encendidos
  * y se recuerdan en este navegador (los mismos para los dos calendarios).
  */
 const CLAVES = {
   licencias: 'shugo.calendario.licencias',
+  eventos: 'shugo.calendario.eventos',
   finalizaciones: 'shugo.calendario.finalizaciones',
   cumpleanios: 'shugo.calendario.cumpleanios',
 } as const;
@@ -17,6 +18,7 @@ export type FiltrosCalendario = Record<FiltroCalendario, boolean>;
 
 const ETIQUETAS: Record<FiltroCalendario, string> = {
   licencias: 'Mostrar licencias',
+  eventos: 'Mostrar eventos',
   finalizaciones: 'Mostrar finalización de servicios',
   cumpleanios: 'Mostrar cumpleaños',
 };
@@ -40,6 +42,7 @@ function guardar(filtro: FiltroCalendario, valor: boolean) {
 export function useFiltrosCalendario() {
   const [filtros, setFiltros] = useState<FiltrosCalendario>(() => ({
     licencias: leer('licencias'),
+    eventos: leer('eventos'),
     finalizaciones: leer('finalizaciones'),
     cumpleanios: leer('cumpleanios'),
   }));
@@ -50,7 +53,7 @@ export function useFiltrosCalendario() {
   return [filtros, cambiar] as const;
 }
 
-/** Los tres interruptores, en fila. */
+/** Los interruptores, en fila. */
 export function InterruptoresCalendario({ filtros, onCambiar }: { filtros: FiltrosCalendario; onCambiar: (filtro: FiltroCalendario, valor: boolean) => void }) {
   return (
     <>

@@ -112,9 +112,11 @@ export default function CalendarioAnual({ filtros, anio, onCambiarAnio }: Props)
           <span>
             <i className="anual-ref feriado" /> Feriado / no laborable
           </span>
-          <span>
-            <i className="anual-ref evento" /> Evento
-          </span>
+          {interruptores.eventos && (
+            <span>
+              <i className="anual-ref evento" /> Evento
+            </span>
+          )}
           {interruptores.finalizaciones && (
             <span>
               <i className="anual-ref finalizacion" /> Finalización de servicio

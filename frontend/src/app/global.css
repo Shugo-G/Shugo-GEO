@@ -391,47 +391,53 @@ body {
   }
 }
 
-/* ---------- Calendario: vista mensual por día ---------- */
+/* ---------- Calendario: vista mensual (barras como una agenda) ---------- */
 .fc .fc-daygrid-day-frame {
-  min-height: 108px;
-  padding: 0;
+  min-height: 112px;
+  transition: box-shadow 0.15s;
 }
 .fc .fc-daygrid-day-top {
   display: block;
-  flex-direction: initial;
-  height: 100%;
 }
-/* El contenido del día va dentro del enlace del número: que ocupe toda la celda. */
+/* El encabezado del día va dentro del enlace del número: que ocupe todo el ancho. */
 .fc .fc-daygrid-day-top .fc-daygrid-day-number {
   display: block;
   width: 100%;
-  height: 100%;
-  padding: 0;
+  padding: 4px 6px 2px;
   color: inherit;
   text-decoration: none;
-}
-.fc .fc-daygrid-day-events,
-.fc .fc-daygrid-day-bottom {
-  display: none;
 }
 .fc .fc-daygrid-day {
   cursor: pointer;
 }
-.fc .fc-daygrid-day:hover .celda-dia {
+.fc .fc-daygrid-day:hover .fc-daygrid-day-frame {
   box-shadow: inset 0 0 0 2px rgba(31, 78, 121, 0.35);
 }
-.celda-dia {
-  height: 100%;
-  min-height: 108px;
-  box-sizing: border-box;
-  padding: 4px 6px 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  transition: box-shadow 0.15s;
-}
-.celda-dia-no-laborable {
+.fc .fc-daygrid-day.dia-no-laborable {
   background: repeating-linear-gradient(135deg, #fafafa, #fafafa 6px, #f3f3f3 6px, #f3f3f3 12px);
+}
+.fc .fc-daygrid-event {
+  font-size: 11.5px;
+  line-height: 18px;
+  border-radius: 4px;
+  margin-top: 2px;
+  padding: 0 4px;
+}
+.fc .fc-daygrid-event .fc-event-title {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fc .fc-daygrid-more-link {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #434343;
+  padding: 0 4px;
+  border-radius: 4px;
+}
+.fc .fc-daygrid-more-link:hover {
+  background: rgba(0, 0, 0, 0.06);
+  text-decoration: none;
 }
 .celda-dia-cabecera {
   display: flex;
@@ -440,14 +446,14 @@ body {
   gap: 4px;
 }
 .celda-dia-numero {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
   color: #1f1f1f;
-  min-width: 28px;
-  height: 28px;
-  line-height: 28px;
+  min-width: 26px;
+  height: 26px;
+  line-height: 26px;
   text-align: center;
-  border-radius: 14px;
+  border-radius: 13px;
 }
 .celda-dia-numero.hoy {
   background: var(--color-primario);
@@ -466,41 +472,8 @@ body {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
-.celda-dia-conteo {
-  font-size: 11px;
-  font-weight: 600;
-  color: #cf1322;
-  background: rgba(255, 255, 255, 0.7);
-  border-radius: 10px;
-  padding: 1px 6px;
-  white-space: nowrap;
-}
-.celda-dia-etiquetas {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.celda-dia-etiqueta {
-  display: block;
-  font-size: 11.5px;
-  line-height: 17px;
-  padding: 0 5px;
-  border-left: 3px solid;
-  border-radius: 3px;
-  color: #262626;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.celda-dia-mas {
-  font-size: 11px;
-  font-weight: 600;
-  color: #595959;
-  padding-left: 5px;
-}
-.fc-day-other .celda-dia {
-  opacity: 0.45;
+.fc-day-other .celda-dia-cabecera {
+  opacity: 0.55;
 }
 .leyenda-tinte {
   font-size: 13px;
@@ -541,7 +514,7 @@ body {
   font-weight: 500;
 }
 /* Fines de semana y feriados: número en gris azulado */
-.celda-dia-no-laborable .celda-dia-numero {
+.dia-no-laborable .celda-dia-numero {
   color: #6b7a8c;
 }
 
@@ -1346,4 +1319,53 @@ body {
   border: 1px solid #e6ebf1;
   border-radius: 8px;
   background: #f8fafc;
+}
+
+/* ---------- Solicitudes de licencia ---------- */
+.solicitudes-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.solicitud-item {
+  border: 1px solid #e8ebf0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fff;
+}
+.solicitud-item.nueva {
+  border-color: #91caff;
+  background: #f0f7ff;
+}
+.solicitud-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.solicitud-detalle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.solicitud-descripcion {
+  margin-top: 6px;
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+.solicitud-pie {
+  margin-top: 6px;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+}
+.solicitud-comentario {
+  margin-top: 4px;
+  font-size: 12px;
+  font-style: italic;
+  color: rgba(0, 0, 0, 0.65);
+}
+.solicitud-acciones {
+  margin-top: 8px;
 }

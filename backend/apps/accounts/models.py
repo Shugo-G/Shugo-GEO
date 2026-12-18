@@ -11,6 +11,12 @@ class User(AbstractUser):
     sin migraciones traumáticas.
     """
 
+    ingreso_ldap = models.BooleanField(
+        "ingreso por LDAP",
+        default=False,
+        help_text="La contraseña se valida contra el servidor LDAP (uid = nombre de usuario); no tiene contraseña local.",
+    )
+
     class Meta:
         verbose_name = "usuario"
         verbose_name_plural = "usuarios"

@@ -64,7 +64,7 @@ class LineaMovilViewSet(_OcultaDadasDeBaja, AuditedModelViewSet):
 class ServicioInternetViewSet(_OcultaDadasDeBaja, AuditedModelViewSet):
     queryset = ServicioInternet.objects.select_related("proveedor", "estado")
     serializer_class = ServicioInternetSerializer
-    filterset_fields = ["proveedor", "estado"]
+    filterset_fields = ["proveedor", "estado", "convenio"]
     search_fields = ["sitio", "direccion", "numero_cliente", "numero_fsan", "ip_publica", "descripcion"]
     ordering_fields = None  # cualquier campo del listado
 

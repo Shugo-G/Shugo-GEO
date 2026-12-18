@@ -41,7 +41,17 @@ function TarjetaAgente({ fila }: { fila: FilaEstado }) {
   const color = colorEstado(fila);
   const inactivo = esInactivo(fila);
   const principal = novedadPrincipal(fila);
-  const icono = <IconoPersona color={color} tamanio={24} />;
+  // Guardia pasiva: fuera de horario (o revista Inactivo) el ícono queda en verde; el estado sigue Inactivo.
+  const guardia = fila.guardia_pasiva && inactivo && !principal;
+  const icono = guardia ? (
+    <Tooltip title="Guardia pasiva">
+      <span style={{ display: 'inline-flex' }}>
+        <IconoPersona color={COLOR_ACTIVO} tamanio={24} />
+      </span>
+    </Tooltip>
+  ) : (
+    <IconoPersona color={color} tamanio={24} />
+  );
   return (
     <div
       className={`tarjeta-agente ${fila.cumpleanios ? 'tarjeta-cumple' : ''}`}

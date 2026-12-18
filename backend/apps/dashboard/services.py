@@ -49,6 +49,14 @@ def es_cumpleanios(nacimiento: date | None, dia: date | None) -> bool:
     return (nacimiento.month, nacimiento.day) == (2, 29) and (dia.month, dia.day) == (2, 28) and not isleap(dia.year)
 
 
+# Adicional que deja el ícono de la tarjeta en verde aunque el agente figure inactivo.
+ADICIONAL_GUARDIA_PASIVA = "GUARDIA PASIVA"
+
+
+def tiene_guardia_pasiva(empleado) -> bool:
+    return any(" ".join(a.nombre.split()).upper() == ADICIONAL_GUARDIA_PASIVA for a in empleado.adicionales.all())
+
+
 def _fila_empleado(empleado, novedades, arbol: Arbol, dia: date | None = None, en_horario: bool | None = None) -> dict:
     direccion = arbol.agrupador(empleado.unidad_id)
     revista_inactivo = empleado.situacion_revista == SituacionRevista.INACTIVO
@@ -82,6 +90,8 @@ def _fila_empleado(empleado, novedades, arbol: Arbol, dia: date | None = None, e
         "trabajando": not novedades and not revista_inactivo,
         # Sin licencias pero no trabajando: fuera de su horario (sólo hoy) o con revista Inactivo.
         "inactivo": not novedades and (revista_inactivo or en_horario is False),
+        # Con el adicional GUARDIA PASIVA el ícono queda en verde (el estado no cambia).
+        "guardia_pasiva": tiene_guardia_pasiva(empleado),
         "novedades": [resumir_novedad(n) for n in novedades],
         # Sólo cuando se mira un día: la tarjeta del Inicio se muestra festiva. No se expone la fecha de nacimiento.
         "cumpleanios": es_cumpleanios(empleado.fecha_nacimiento, dia),

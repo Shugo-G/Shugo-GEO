@@ -512,6 +512,7 @@ class ServiciosInternet(Reporte):
             Columna("numero_fsan", "N.º de FSAN", 16),
             Columna("velocidad", "Velocidad", 11),
             Columna("ip_publica", "IP pública", 14),
+            Columna("convenio", "Convenio", 9),
         ]
 
     def filas(self, params):
@@ -528,6 +529,7 @@ class ServiciosInternet(Reporte):
                 "numero_fsan": s.numero_fsan,
                 "velocidad": s.velocidad,
                 "ip_publica": s.ip_publica,
+                "convenio": "Sí" if s.convenio else "No",
             }
             for s in qs.order_by("sitio")
         ]

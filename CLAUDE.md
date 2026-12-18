@@ -27,7 +27,7 @@ resume lo que no se deduce del código: convenciones, forma de trabajo y problem
 
 Backend, una app por dominio en `backend/apps/`: `core`, `accounts`, `organizacion`, `personal`,
 `novedades` (licencias), `vacaciones` (saldos), `dashboard`, `calendario`, `patrimonio`,
-`servicios`, `conectividad`, `reportes`. Cada app sigue la misma convención:
+`servicios`, `conectividad`, `solicitudes`, `reportes`. Cada app sigue la misma convención:
 
 - `models`, `serializers`, `views`, `urls`, `tests`
 - `services.py`: escrituras y reglas de negocio
@@ -126,7 +126,21 @@ Frontend en `frontend/src/`, en capas `core` / `shared` / `modules`:
   todos los meses o todos los años (sin fin o hasta una fecha). Los dos calendarios (mensual y
   "Calendario anual") tienen los interruptores "Mostrar licencias", "Mostrar finalización de
   servicios" (eventos de tercerizados, en naranja) y "Mostrar cumpleaños" (rosa, 🎂); arrancan
-  encendidos y se recuerdan en el navegador (`calendario/preferencias.tsx`).
+  encendidos y se recuerdan en el navegador (`calendario/preferencias.tsx`). También "Mostrar eventos"
+  (los informativos). El mensual es tipo agenda (Google Calendar): barras de varios días, `dayMaxEvents` 3 y
+  "+N más" abre el detalle del día (el clic se corta en captura para que FullCalendar no abra su popover;
+  un popover oculto por CSS rompía el calendario). Sin tinte de ausencias en el mensual.
+- Solicitudes de licencia (app `solicitudes`, ícono con Badge en el encabezado): las crean quienes tienen
+  `solicitudes.add_solicitudlicencia` (módulo "Solicitudes" en escritura); las registran o rechazan quienes tienen
+  `novedades.add_novedad`. Sólo artículos con días disponibles; se puede cancelar mientras está pendiente, comentar
+  al resolver y ajustar artículo/año/fechas al registrar. `creado_por` es el solicitante; `vista_por_solicitante`
+  maneja el aviso de cambios.
+- Ingreso por LDAP (`User.ingreso_ldap`): primero se verifica que el usuario exista en SHUGOGEO (si no, "No
+  autorizado"); con la cuenta de servicio (`LDAP_BIND_DN`/`LDAP_BIND_PASSWORD`) se busca el DN del uid y se hace
+  bind con la contraseña (no se leen hashes). El servidor sólo acepta el puerto 389 sin cifrar (sin LDAPS ni
+  StartTLS) y la búsqueda anónima no devuelve usuarios. Librería `ldap3`.
+- Inicio: con el adicional "GUARDIA PASIVA" (por nombre) el ícono de la tarjeta queda verde aunque esté Inactivo.
+- Internet: campo Convenio (Sí/No).
 - Mapa de conectividad (reemplaza a LibreNMS): módulo aparte del de Servicios. Un contenedor propio
   (`shugo-geo-monitor`, comando `monitorear_conectividad`) hace ping a la IP pública de cada servicio de
   internet no oculto y guarda `EstadoSitio` y `Corte`; el corte empieza en el primer chequeo fallido y se
